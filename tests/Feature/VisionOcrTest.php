@@ -97,12 +97,24 @@ class VisionOcrTest extends TestCase
             ], 200),
         ]);
 
-        // Minimal valid 1-page blank PDF with no text objects
-        $blankPdf = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
-            . "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
-            . "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\n"
-            . "xref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n"
-            . "trailer << /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF";
+        // Build a valid minimal 1-page PDF with accurate xref offsets and no text objects
+        $obj1 = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        $obj2 = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
+        $obj3 = "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n";
+
+        $header = "%PDF-1.4\n";
+        $offset1 = strlen($header);
+        $offset2 = $offset1 + strlen($obj1);
+        $offset3 = $offset2 + strlen($obj2);
+        $xrefOffset = $offset3 + strlen($obj3);
+
+        $blankPdf = $header . $obj1 . $obj2 . $obj3
+            . "xref\n0 4\n"
+            . "0000000000 65535 f \n"
+            . sprintf("%010d 00000 n \n", $offset1)
+            . sprintf("%010d 00000 n \n", $offset2)
+            . sprintf("%010d 00000 n \n", $offset3)
+            . "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF";
 
         $tmpPdf = tempnam(sys_get_temp_dir(), 'scan_') . '.pdf';
         file_put_contents($tmpPdf, $blankPdf);
