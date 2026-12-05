@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
+use App\Http\Controllers\FactController;
 use App\Http\Controllers\SourceController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,5 +32,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/manual', [SourceController::class, 'storeManual'])->name('manual');
         Route::post('/{source}/extract', [SourceController::class, 'reextract'])->name('extract');
         Route::delete('/{source}', [SourceController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('/businesses/{business}/facts')->name('businesses.facts.')->group(function () {
+        Route::get('/', [FactController::class, 'index'])->name('index');
+        Route::post('/extract', [FactController::class, 'extract'])->name('extract');
+        Route::post('/', [FactController::class, 'store'])->name('store');
+        Route::post('/{fact}/confirm', [FactController::class, 'confirm'])->name('confirm');
+        Route::post('/{fact}/reject', [FactController::class, 'reject'])->name('reject');
     });
 });

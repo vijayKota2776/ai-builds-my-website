@@ -21,10 +21,14 @@
         @endif
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
         <a href="{{ route('businesses.sources.index', $business) }}"
+           class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+            1. Sources
+        </a>
+        <a href="{{ route('businesses.facts.index', $business) }}"
            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
-            Manage Sources
+            2. Verify Facts
         </a>
         <a href="{{ route('businesses.edit', $business) }}"
            class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
