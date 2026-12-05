@@ -3,11 +3,15 @@
 namespace App\Services\Extraction;
 
 use App\Models\Source;
+use App\Services\AI\GeminiService;
 use Smalot\PdfParser\Parser;
 use Throwable;
 
 class PdfExtractor
 {
+    public function __construct(private readonly ?GeminiService $geminiService = null)
+    {
+    }
     /**
      * Extract text from an uploaded PDF or plain-text document.
      *
@@ -54,10 +58,35 @@ class PdfExtractor
             $pages = count($pdf->getPages());
 
             if ($text === '') {
+                if ($this->geminiService && filled(config('services.gemini.api_key'))) {
+                    try {
+                        $ocrText = $this->geminiService->extractTextFromFile(
+                            $absolutePath,
+                            'application/pdf',
+                            basename($absolutePath)
+                        );
+                        if ($ocrText !== null && trim($ocrText) !== '') {
+                            return [
+                                'status' => Source::STATUS_EXTRACTED,
+                                'text' => $this->normalizeText($ocrText),
+                                'error' => null,
+                                'metadata' => ['pages' => $pages, 'format' => 'pdf', 'ocr' => true],
+                            ];
+                        }
+                    } catch (Throwable $ocrError) {
+                        return [
+                            'status' => Source::STATUS_RESTRICTED,
+                            'text' => null,
+                            'error' => 'Scanned PDF detected and Gemini OCR failed: ' . $ocrError->getMessage(),
+                            'metadata' => ['pages' => $pages],
+                        ];
+                    }
+                }
+
                 return [
                     'status' => Source::STATUS_RESTRICTED,
                     'text' => null,
-                    'error' => 'No selectable text was found in this PDF (it may be a scanned document requiring OCR). Please enter key details manually.',
+                    'error' => 'No selectable text was found in this PDF (it may be a scanned document requiring OCR). Please configure GEMINI_API_KEY for OCR or enter key details manually.',
                     'metadata' => ['pages' => $pages],
                 ];
             }

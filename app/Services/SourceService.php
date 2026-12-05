@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\Business;
 use App\Models\Source;
+use App\Services\AI\GeminiService;
 use App\Services\Extraction\PdfExtractor;
 use App\Services\Extraction\SocialMediaExtractor;
 use App\Services\Extraction\WebsiteExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class SourceService
 {
@@ -16,6 +18,7 @@ class SourceService
         private readonly PdfExtractor $pdfExtractor,
         private readonly WebsiteExtractor $websiteExtractor,
         private readonly SocialMediaExtractor $socialMediaExtractor,
+        private readonly GeminiService $geminiService,
     ) {
     }
 
@@ -53,12 +56,12 @@ class SourceService
         return $this->extractSource($source);
     }
 
-    public function createImageSource(Business $business, UploadedFile $file, ?string $caption = null): Source
+    public function createImageSource(Business $business, UploadedFile $file, ?string $caption = null, bool $runOcr = false): Source
     {
         $path = $file->store("sources/{$business->id}/images", 'public');
         $label = ! empty($caption) ? trim($caption) : $file->getClientOriginalName();
 
-        return Source::create([
+        $source = Source::create([
             'business_id' => $business->id,
             'type' => Source::TYPE_IMAGE,
             'label' => $label,
@@ -70,6 +73,41 @@ class SourceService
             'metadata' => ['disk' => 'public', 'caption' => $label],
             'extracted_at' => now(),
         ]);
+
+        if ($runOcr && filled(config('services.gemini.api_key'))) {
+            return $this->extractImageWithOcr($source);
+        }
+
+        return $source;
+    }
+
+    public function extractImageWithOcr(Source $source): Source
+    {
+        $caption = $source->metadata['caption'] ?? $source->label;
+        $absolutePath = Storage::disk('public')->path((string) $source->file_path);
+        $mimeType = $source->mime_type ?: 'image/jpeg';
+
+        try {
+            $ocrText = $this->geminiService->extractTextFromFile($absolutePath, $mimeType, (string) $source->label);
+            $combined = collect([
+                ! empty($caption) ? "Photo caption: {$caption}" : null,
+                $ocrText ? "OCR text: {$ocrText}" : null,
+            ])->filter()->implode("\n");
+
+            $source->update([
+                'extraction_status' => Source::STATUS_EXTRACTED,
+                'extracted_text' => $combined !== '' ? $combined : $source->extracted_text,
+                'extraction_error' => null,
+                'metadata' => array_merge($source->metadata ?? [], ['ocr' => true]),
+                'extracted_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            $source->update([
+                'extraction_error' => 'Photo saved, but OCR could not read text: ' . $e->getMessage(),
+            ]);
+        }
+
+        return $source->fresh();
     }
 
     public function createManualNoteSource(Business $business, string $label, string $content): Source
@@ -87,8 +125,12 @@ class SourceService
 
     public function extractSource(Source $source): Source
     {
-        if (in_array($source->type, [Source::TYPE_IMAGE, Source::TYPE_MANUAL], true)) {
+        if ($source->type === Source::TYPE_MANUAL) {
             return $source;
+        }
+
+        if ($source->type === Source::TYPE_IMAGE) {
+            return $this->extractImageWithOcr($source);
         }
 
         $result = match ($source->type) {

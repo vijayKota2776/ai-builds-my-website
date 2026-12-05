@@ -105,9 +105,15 @@
                            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                 </div>
             </div>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 cursor-pointer">
-                Upload Photo
-            </button>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700">
+                <input type="checkbox" name="run_ocr" value="1" class="rounded border-slate-300 text-indigo-600">
+                <span>Scan visible text/menu items from this photo using Gemini Vision OCR</span>
+            </label>
+            <div>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 cursor-pointer">
+                    Upload Photo
+                </button>
+            </div>
         </form>
 
         <form x-show="tab === 'manual'" x-cloak method="POST" action="{{ route('businesses.sources.manual', $business) }}" class="space-y-4">
@@ -148,6 +154,9 @@
                                 {{ $source->extraction_status === 'extracted' ? 'bg-emerald-50 text-emerald-700' : ($source->extraction_status === 'restricted' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700') }}">
                                 {{ ucfirst($source->extraction_status) }}
                             </span>
+                            @if (!empty($source->metadata['ocr']))
+                                <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">OCR</span>
+                            @endif
                         </div>
 
                         @if ($source->url)
@@ -161,8 +170,11 @@
                         @endif
 
                         @if ($source->type === 'image')
-                            <div class="mt-2">
-                                <img src="{{ route('media.source', $source) }}" alt="{{ $source->label }}" class="h-24 w-36 object-cover rounded-lg border border-slate-200">
+                            <div class="mt-2 flex flex-col sm:flex-row gap-3 items-start">
+                                <img src="{{ route('media.source', $source) }}" alt="{{ $source->label }}" class="h-24 w-36 object-cover rounded-lg border border-slate-200 shrink-0">
+                                @if ($source->extracted_text)
+                                    <p class="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 max-h-24 overflow-y-auto whitespace-pre-line flex-1">{{ \Illuminate\Support\Str::limit($source->extracted_text, 600) }}</p>
+                                @endif
                             </div>
                         @elseif ($source->extracted_text)
                             <p class="mt-2 text-xs text-slate-600 bg-slate-50 rounded-lg p-3 max-h-28 overflow-y-auto whitespace-pre-line">{{ \Illuminate\Support\Str::limit($source->extracted_text, 600) }}</p>
@@ -170,11 +182,11 @@
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0">
-                        @if (! in_array($source->type, ['image', 'manual'], true))
+                        @if ($source->type !== 'manual')
                             <form method="POST" action="{{ route('businesses.sources.extract', [$business, $source]) }}">
                                 @csrf
                                 <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
-                                    Re-extract
+                                    {{ $source->type === 'image' ? 'Scan Text (OCR)' : 'Re-extract' }}
                                 </button>
                             </form>
                         @endif

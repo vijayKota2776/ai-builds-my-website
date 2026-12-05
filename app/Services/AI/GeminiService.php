@@ -219,6 +219,78 @@ PROMPT;
         return $decoded;
     }
 
+    /**
+     * Extract visible text/details from an image or scanned PDF using Gemini multimodal OCR.
+     */
+    public function extractTextFromFile(string $absolutePath, string $mimeType, string $label = 'business file'): ?string
+    {
+        $apiKey = (string) config('services.gemini.api_key');
+        if ($apiKey === '') {
+            throw new GeminiException('Gemini API key is not configured for OCR.');
+        }
+
+        if (! is_file($absolutePath) || ! is_readable($absolutePath)) {
+            throw new GeminiException('File is not readable for OCR.');
+        }
+
+        $bytes = file_get_contents($absolutePath);
+        if ($bytes === false || $bytes === '') {
+            return null;
+        }
+
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
+        $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $endpoint = "{$baseUrl}/models/{$model}:generateContent";
+
+        $prompt = <<<PROMPT
+You are a strict OCR and visual fact-reading assistant for a small business ({$label}).
+Read ONLY text, prices, phone numbers, addresses, opening hours, services, or menu items clearly visible in this image/document.
+Rules:
+- Transcribe visible text accurately and cleanly.
+- NEVER invent, guess, or extrapolate unreadable or missing information.
+- If this is purely a decorative/interior/product photo with no text, reply with a concise 1-sentence factual description of what is visibly shown (without guessing prices or specs).
+PROMPT;
+
+        try {
+            $response = Http::timeout(45)
+                ->withHeaders([
+                    'Content-Type' => 'application/json',
+                    'x-goog-api-key' => $apiKey,
+                ])
+                ->post($endpoint, [
+                    'contents' => [
+                        [
+                            'parts' => [
+                                ['text' => $prompt],
+                                [
+                                    'inlineData' => [
+                                        'mimeType' => $mimeType,
+                                        'data' => base64_encode($bytes),
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.1,
+                    ],
+                ]);
+        } catch (Throwable $e) {
+            throw new GeminiException('Unable to connect to Gemini Vision OCR: ' . $e->getMessage());
+        }
+
+        if (! $response->successful()) {
+            $status = $response->status();
+            $apiMessage = (string) data_get($response->json(), 'error.message', '');
+            $detail = $apiMessage !== '' ? " ({$apiMessage})" : '';
+            throw new GeminiException("Gemini Vision OCR failed with HTTP {$status}{$detail}.");
+        }
+
+        $text = trim((string) data_get($response->json(), 'candidates.0.content.parts.0.text', ''));
+
+        return $text !== '' ? mb_substr($text, 0, 50000) : null;
+    }
+
     private function stripMarkdownFences(string $text): string
     {
         $trimmed = trim($text);

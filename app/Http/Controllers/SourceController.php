@@ -96,12 +96,14 @@ class SourceController extends Controller
         $validated = $request->validate([
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'caption' => ['nullable', 'string', 'max:255'],
+            'run_ocr' => ['nullable', 'boolean'],
         ]);
 
         $source = $this->sourceService->createImageSource(
             $business,
             $request->file('image'),
-            $validated['caption'] ?? null
+            $validated['caption'] ?? null,
+            $request->boolean('run_ocr')
         );
 
         return redirect()
@@ -136,10 +138,10 @@ class SourceController extends Controller
 
         $updated = $this->sourceService->extractSource($source);
 
-        if ($updated->extraction_status === Source::STATUS_EXTRACTED) {
+        if ($updated->extraction_status === Source::STATUS_EXTRACTED && empty($updated->extraction_error)) {
             return redirect()
                 ->route('businesses.sources.index', $business)
-                ->with('status', "Re-extracted \"{$updated->label}\" successfully.");
+                ->with('status', "Extracted \"{$updated->label}\" successfully.");
         }
 
         return redirect()
