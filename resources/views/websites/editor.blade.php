@@ -22,6 +22,10 @@
                class="px-4 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
                 Preview Website
             </a>
+            <a href="{{ route('businesses.websites.export', [$business, $website]) }}"
+               class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
+                Export HTML
+            </a>
             @if ($website->status === 'published')
                 <a href="{{ route('sites.public', $website->slug) }}" target="_blank"
                    class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
@@ -89,7 +93,22 @@
 
     @if ($website)
         <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <span class="text-xs text-slate-500">Want to change only the visual palette without altering your section copy?</span>
+            <form method="POST" action="{{ route('businesses.websites.sections.store', [$business, $website]) }}" class="flex items-center gap-2">
+                @csrf
+                <select name="type" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">
+                    <option value="about">About Us</option>
+                    <option value="services">Services</option>
+                    <option value="menu">Menu &amp; Pricing</option>
+                    <option value="gallery">Gallery</option>
+                    <option value="contact">Contact Us</option>
+                    <option value="location">Location</option>
+                    <option value="hero">Hero Banner</option>
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
+                    + Add Section
+                </button>
+            </form>
+
             <form method="POST" action="{{ route('businesses.websites.theme.update', [$business, $website]) }}" class="flex items-center gap-2">
                 @csrf
                 @method('PATCH')
@@ -152,6 +171,13 @@
                             <button type="submit" @disabled($hasConflicts)
                                     class="px-3 py-1.5 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer">
                                 Regenerate Section
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('businesses.websites.sections.destroy', [$business, $website, $section]) }}" onsubmit="return confirm('Remove this section from your draft?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer">
+                                Delete
                             </button>
                         </form>
                     </div>

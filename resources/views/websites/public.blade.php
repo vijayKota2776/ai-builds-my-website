@@ -83,7 +83,11 @@
     <meta name="description" content="{{ \Illuminate\Support\Str::limit($metaDescription, 160) }}">
     <meta property="og:title" content="{{ $website->title }}">
     <meta property="og:description" content="{{ \Illuminate\Support\Str::limit($metaDescription, 160) }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (!empty($isExport) && !empty($inlineCss))
+        <style>{!! $inlineCss !!}</style>
+    @else
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
 </head>
 <body class="min-h-screen bg-white text-slate-900 antialiased flex flex-col" x-data="{ mobileNav: false, lightboxUrl: null, lightboxCaption: '' }">
     @if (!empty($isPreview))
@@ -407,6 +411,19 @@
                                 <p class="mt-4 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                                     Visitor inquiry submission is enabled automatically once this website is published.
                                 </p>
+                            @elseif (!empty($isExport))
+                                <div class="mt-4 flex flex-wrap items-center gap-3">
+                                    @if (!empty($content['email']))
+                                        <a href="mailto:{{ $content['email'] }}" class="px-5 py-2.5 rounded-xl text-sm font-semibold {{ $palette['headerCta'] }}">
+                                            Email Us
+                                        </a>
+                                    @endif
+                                    @if (!empty($content['phone']))
+                                        <a href="tel:{{ preg_replace('/[^\d+]/', '', $content['phone']) }}" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800">
+                                            Call {{ $content['phone'] }}
+                                        </a>
+                                    @endif
+                                </div>
                             @else
                                 <form method="POST" action="{{ route('sites.inquire', $website->slug) }}" class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     @csrf

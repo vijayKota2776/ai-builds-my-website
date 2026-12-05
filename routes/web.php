@@ -53,9 +53,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [WebsiteController::class, 'show'])->name('show');
         Route::post('/generate', [WebsiteController::class, 'generate'])->name('generate');
         Route::get('/{website}/preview', [WebsiteController::class, 'preview'])->name('preview');
+        Route::get('/{website}/export', [WebsiteController::class, 'exportHtml'])->name('export');
+        Route::post('/{website}/sections', [WebsiteController::class, 'addSection'])->name('sections.store');
         Route::patch('/{website}/sections/{section}', [WebsiteController::class, 'updateSection'])->name('sections.update');
         Route::post('/{website}/sections/{section}/regenerate', [WebsiteController::class, 'regenerateSection'])->name('sections.regenerate');
         Route::post('/{website}/sections/{section}/move', [WebsiteController::class, 'moveSection'])->name('sections.move');
+        Route::delete('/{website}/sections/{section}', [WebsiteController::class, 'destroySection'])->name('sections.destroy');
         Route::patch('/{website}/theme', [WebsiteController::class, 'updateTheme'])->name('theme.update');
         Route::post('/{website}/publish', [PublishController::class, 'publish'])->name('publish');
         Route::post('/{website}/unpublish', [PublishController::class, 'unpublish'])->name('unpublish');

@@ -9,7 +9,9 @@ use App\Services\AI\GeminiException;
 use App\Services\WebsiteGenerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -200,5 +202,71 @@ class WebsiteController extends Controller
         return redirect()
             ->route('businesses.websites.show', $business)
             ->with('status', 'Updated section order.');
+    }
+
+    public function addSection(Request $request, Business $business, Website $website): RedirectResponse
+    {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id, 404);
+
+        $validated = $request->validate([
+            'type' => ['required', Rule::in(WebsiteGenerationService::SUPPORTED_SECTION_TYPES)],
+        ]);
+
+        $section = $this->generationService->addSection($website, $validated['type']);
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', "Added \"{$section->heading}\" section.");
+    }
+
+    public function destroySection(Business $business, Website $website, WebsiteSection $section): RedirectResponse
+    {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id && $section->website_id === $website->id, 404);
+
+        $heading = $section->heading;
+        $this->generationService->deleteSection($section);
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', "Removed \"{$heading}\" section.");
+    }
+
+    public function exportHtml(Business $business, Website $website): Response
+    {
+        Gate::authorize('view', $business);
+        abort_unless($website->business_id === $business->id, 404);
+
+        $website->load('sections');
+        $sections = $website->sections->where('is_visible', true)->values();
+        $isPreview = false;
+        $isExport = true;
+        $inlineCss = $this->loadCompiledCss();
+
+        $html = view('websites.public', compact('business', 'website', 'sections', 'isPreview', 'isExport', 'inlineCss'))->render();
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $website->slug . '.html"',
+        ]);
+    }
+
+    private function loadCompiledCss(): string
+    {
+        $manifestPath = public_path('build/manifest.json');
+        if (! is_file($manifestPath)) {
+            return '';
+        }
+
+        $manifest = json_decode((string) file_get_contents($manifestPath), true);
+        $cssFile = $manifest['resources/css/app.css']['file'] ?? null;
+        if (! $cssFile) {
+            return '';
+        }
+
+        $fullCssPath = public_path('build/' . ltrim($cssFile, '/'));
+
+        return is_file($fullCssPath) ? (string) file_get_contents($fullCssPath) : '';
     }
 }

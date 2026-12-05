@@ -245,4 +245,55 @@ class WebsiteGenerationTest extends TestCase
             ->assertSee('Rs 2500')
             ->assertSee('Open in Google Maps');
     }
+
+    public function test_owner_can_add_delete_sections_and_export_standalone_html(): void
+    {
+        $user = User::factory()->create();
+        $business = Business::create([
+            'user_id' => $user->id,
+            'name' => 'Studio Craft',
+            'slug' => 'studio-craft',
+            'city' => 'Mumbai',
+        ]);
+
+        BusinessFact::create([
+            'business_id' => $business->id,
+            'fact_key' => 'business_name',
+            'fact_label' => 'Business Name',
+            'fact_value' => 'Studio Craft',
+            'extraction_status' => BusinessFact::EXTRACTION_MANUAL,
+            'verification_status' => BusinessFact::VERIFICATION_CONFIRMED,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('businesses.websites.generate', $business), ['mode' => 'deterministic']);
+
+        $website = Website::where('business_id', $business->id)->firstOrFail();
+        $initialCount = $website->sections()->count();
+
+        $this->actingAs($user)
+            ->post(route('businesses.websites.sections.store', [$business, $website]), [
+                'type' => 'services',
+            ])
+            ->assertRedirect(route('businesses.websites.show', $business));
+
+        $this->assertEquals($initialCount + 1, $website->sections()->count());
+
+        $added = $website->sections()->where('type', 'services')->firstOrFail();
+
+        $this->actingAs($user)
+            ->delete(route('businesses.websites.sections.destroy', [$business, $website, $added]))
+            ->assertRedirect(route('businesses.websites.show', $business));
+
+        $this->assertEquals($initialCount, $website->sections()->count());
+
+        $exportResponse = $this->actingAs($user)
+            ->get(route('businesses.websites.export', [$business, $website]));
+
+        $exportResponse->assertOk();
+        $exportResponse->assertHeader('Content-Disposition', 'attachment; filename="studio-craft.html"');
+        $exportResponse->assertSee('Studio Craft');
+        $exportResponse->assertSee('<style>', false);
+        $exportResponse->assertDontSee('Draft Preview Mode');
+    }
 }

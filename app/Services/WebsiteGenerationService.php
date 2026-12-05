@@ -462,4 +462,57 @@ class WebsiteGenerationService
             }
         });
     }
+
+    public function addSection(Website $website, string $type): WebsiteSection
+    {
+        if (! in_array($type, self::SUPPORTED_SECTION_TYPES, true)) {
+            throw new InvalidArgumentException("Unsupported section type: {$type}");
+        }
+
+        $business = $website->business;
+        $verifiedFacts = $this->getVerifiedFacts($business);
+        $galleryImages = $this->getGalleryImages($business);
+
+        $deterministic = $this->validateAndSanitizeSections(
+            $this->buildDeterministicSections($business, $verifiedFacts, $galleryImages),
+            $galleryImages
+        );
+
+        $match = collect($deterministic)->firstWhere('type', $type);
+
+        $defaultByType = [
+            'hero' => ['heading' => $business->name, 'content' => ['tagline' => $business->category ?? '', 'description' => $business->description ?? '', 'cta_label' => 'Contact Us']],
+            'about' => ['heading' => 'About Us', 'content' => ['description' => $business->description ?? '']],
+            'services' => ['heading' => 'Our Services', 'content' => ['summary' => '', 'items' => []]],
+            'menu' => ['heading' => 'Menu & Pricing', 'content' => ['summary' => '', 'items' => []]],
+            'gallery' => ['heading' => 'Gallery', 'content' => ['images' => array_map(fn (array $img) => ['id' => $img['id'], 'url' => $img['url'], 'caption' => $img['label']], $galleryImages)]],
+            'contact' => ['heading' => 'Contact Us', 'content' => []],
+            'location' => ['heading' => 'Location', 'content' => array_filter(['city' => $business->city, 'country' => $business->country])],
+        ];
+
+        $payload = $match ?? $defaultByType[$type];
+        $nextOrder = ((int) $website->sections()->max('sort_order')) + 1;
+
+        return WebsiteSection::create([
+            'website_id' => $website->id,
+            'type' => $type,
+            'heading' => $payload['heading'],
+            'content' => $payload['content'],
+            'sort_order' => $nextOrder,
+            'is_approved' => false,
+            'is_visible' => true,
+            'last_generated_at' => now(),
+        ]);
+    }
+
+    public function deleteSection(WebsiteSection $section): void
+    {
+        $website = $section->website;
+        $section->delete();
+
+        $remaining = $website->sections()->orderBy('sort_order')->orderBy('id')->get();
+        foreach ($remaining as $index => $item) {
+            $item->update(['sort_order' => $index + 1]);
+        }
+    }
 }
