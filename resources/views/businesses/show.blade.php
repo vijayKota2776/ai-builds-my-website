@@ -27,8 +27,12 @@
             1. Sources
         </a>
         <a href="{{ route('businesses.facts.index', $business) }}"
-           class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+           class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
             2. Verify Facts
+        </a>
+        <a href="{{ route('businesses.websites.show', $business) }}"
+           class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+            3. Website Editor
         </a>
         <a href="{{ route('businesses.edit', $business) }}"
            class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">

@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Business;
+use App\Models\Website;
+use App\Models\WebsiteSection;
+use App\Services\AI\GeminiException;
+use App\Services\WebsiteGenerationService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+use InvalidArgumentException;
+
+class WebsiteController extends Controller
+{
+    public function __construct(private readonly WebsiteGenerationService $generationService)
+    {
+    }
+
+    public function show(Business $business): View
+    {
+        Gate::authorize('view', $business);
+
+        $website = $business->websites()->with(['sections', 'versions'])->latest()->first();
+        $hasConflicts = $this->generationService->hasUnresolvedConflicts($business);
+        $verifiedFactsCount = count($this->generationService->getVerifiedFacts($business));
+        $geminiConfigured = filled(config('services.gemini.api_key'));
+
+        return view('websites.editor', compact(
+            'business',
+            'website',
+            'hasConflicts',
+            'verifiedFactsCount',
+            'geminiConfigured'
+        ));
+    }
+
+    public function generate(Request $request, Business $business): RedirectResponse
+    {
+        Gate::authorize('update', $business);
+
+        $validated = $request->validate([
+            'mode' => ['nullable', 'in:ai,deterministic'],
+            'theme' => ['nullable', 'in:modern,warm,minimal'],
+        ]);
+
+        $useAi = ($validated['mode'] ?? 'ai') === 'ai';
+        $theme = $validated['theme'] ?? 'modern';
+
+        try {
+            $this->generationService->generateWebsite($business, $useAi, $theme);
+        } catch (GeminiException|InvalidArgumentException $e) {
+            return redirect()
+                ->route('businesses.websites.show', $business)
+                ->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', 'Website draft generated from verified business facts.');
+    }
+
+    public function updateSection(
+        Request $request,
+        Business $business,
+        Website $website,
+        WebsiteSection $section
+    ): RedirectResponse {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id && $section->website_id === $website->id, 404);
+
+        $validated = $request->validate([
+            'heading' => ['required', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'cta_label' => ['nullable', 'string', 'max:100'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+            'items_text' => ['nullable', 'string', 'max:5000'],
+            'phone' => ['nullable', 'string', 'max:100'],
+            'email' => ['nullable', 'string', 'max:255'],
+            'opening_hours' => ['nullable', 'string', 'max:500'],
+            'social_links_text' => ['nullable', 'string', 'max:2000'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'country' => ['nullable', 'string', 'max:120'],
+            'is_visible' => ['nullable', 'boolean'],
+            'is_approved' => ['nullable', 'boolean'],
+        ]);
+
+        $content = $section->content ?? [];
+
+        foreach (['tagline', 'description', 'cta_label', 'summary', 'phone', 'email', 'opening_hours', 'address', 'city', 'country'] as $field) {
+            if ($request->has($field)) {
+                $val = trim(strip_tags((string) ($validated[$field] ?? '')));
+                if ($val !== '') {
+                    $content[$field] = $val;
+                } else {
+                    unset($content[$field]);
+                }
+            }
+        }
+
+        if ($request->has('items_text')) {
+            $lines = array_values(array_filter(array_map(
+                fn (string $line) => trim(strip_tags($line)),
+                preg_split('/\r\n|\r|\n/', (string) ($validated['items_text'] ?? '')) ?: []
+            )));
+            $content['items'] = $lines;
+        }
+
+        if ($request->has('social_links_text')) {
+            $links = array_values(array_filter(array_map(
+                fn (string $line) => trim(strip_tags($line)),
+                preg_split('/\r\n|\r|\n/', (string) ($validated['social_links_text'] ?? '')) ?: []
+            )));
+            $content['social_links'] = $links;
+        }
+
+        $section->update([
+            'heading' => trim(strip_tags($validated['heading'])),
+            'content' => $content,
+            'is_visible' => $request->boolean('is_visible'),
+            'is_approved' => $request->boolean('is_approved'),
+        ]);
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', "Updated \"{$section->heading}\" section.");
+    }
+
+    public function regenerateSection(
+        Request $request,
+        Business $business,
+        Website $website,
+        WebsiteSection $section
+    ): RedirectResponse {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id && $section->website_id === $website->id, 404);
+
+        $useAi = $request->input('mode', 'ai') === 'ai';
+
+        try {
+            $this->generationService->regenerateSection($section, $useAi);
+        } catch (GeminiException|InvalidArgumentException $e) {
+            return redirect()
+                ->route('businesses.websites.show', $business)
+                ->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', "Regenerated \"{$section->heading}\" section without altering other sections.");
+    }
+
+    public function preview(Business $business, Website $website): View
+    {
+        Gate::authorize('view', $business);
+        abort_unless($website->business_id === $business->id, 404);
+
+        $website->load('sections');
+        $sections = $website->sections->where('is_visible', true)->values();
+        $isPreview = true;
+
+        return view('websites.public', compact('business', 'website', 'sections', 'isPreview'));
+    }
+}

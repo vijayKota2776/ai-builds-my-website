@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\FactController;
 use App\Http\Controllers\SourceController;
+use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -40,5 +41,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [FactController::class, 'store'])->name('store');
         Route::post('/{fact}/confirm', [FactController::class, 'confirm'])->name('confirm');
         Route::post('/{fact}/reject', [FactController::class, 'reject'])->name('reject');
+    });
+
+    Route::prefix('/businesses/{business}/website')->name('businesses.websites.')->group(function () {
+        Route::get('/', [WebsiteController::class, 'show'])->name('show');
+        Route::post('/generate', [WebsiteController::class, 'generate'])->name('generate');
+        Route::get('/{website}/preview', [WebsiteController::class, 'preview'])->name('preview');
+        Route::patch('/{website}/sections/{section}', [WebsiteController::class, 'updateSection'])->name('sections.update');
+        Route::post('/{website}/sections/{section}/regenerate', [WebsiteController::class, 'regenerateSection'])->name('sections.regenerate');
     });
 });
