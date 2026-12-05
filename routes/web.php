@@ -51,6 +51,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/{website}/preview', [WebsiteController::class, 'preview'])->name('preview');
         Route::patch('/{website}/sections/{section}', [WebsiteController::class, 'updateSection'])->name('sections.update');
         Route::post('/{website}/sections/{section}/regenerate', [WebsiteController::class, 'regenerateSection'])->name('sections.regenerate');
+        Route::post('/{website}/sections/{section}/move', [WebsiteController::class, 'moveSection'])->name('sections.move');
+        Route::patch('/{website}/theme', [WebsiteController::class, 'updateTheme'])->name('theme.update');
         Route::post('/{website}/publish', [PublishController::class, 'publish'])->name('publish');
         Route::post('/{website}/unpublish', [PublishController::class, 'unpublish'])->name('unpublish');
         Route::post('/{website}/versions/{version}/restore', [PublishController::class, 'restore'])->name('versions.restore');

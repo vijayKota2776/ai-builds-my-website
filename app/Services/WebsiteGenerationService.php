@@ -211,6 +211,11 @@ class WebsiteGenerationService
 
         $locationLine = collect([$first('city'), $first('country')])->filter()->implode(', ');
         $heroDescription = $first('description') ?: ($locationLine !== '' ? "Serving {$locationLine}." : '');
+        $highlights = array_values(array_filter([
+            $locationLine !== '' ? $locationLine : null,
+            $first('opening_hours'),
+            $first('phone'),
+        ]));
 
         $sections[] = [
             'type' => 'hero',
@@ -219,7 +224,8 @@ class WebsiteGenerationService
                 'tagline' => $first('category') ?: $locationLine,
                 'description' => $heroDescription,
                 'cta_label' => 'Contact Us',
-            ], fn ($v) => $v !== null && $v !== ''),
+                'highlights' => $highlights,
+            ], fn ($v) => $v !== null && $v !== '' && $v !== []),
         ];
 
         if ($first('description')) {
@@ -431,5 +437,29 @@ class WebsiteGenerationService
         }
 
         return $slug;
+    }
+
+    public function moveSection(WebsiteSection $section, string $direction): void
+    {
+        $sections = $section->website->sections()->orderBy('sort_order')->orderBy('id')->get()->values();
+        $index = $sections->search(fn (WebsiteSection $item) => $item->id === $section->id);
+
+        if ($index === false) {
+            return;
+        }
+
+        $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
+        if ($swapIndex < 0 || $swapIndex >= $sections->count()) {
+            return;
+        }
+
+        $ordered = $sections->all();
+        [$ordered[$index], $ordered[$swapIndex]] = [$ordered[$swapIndex], $ordered[$index]];
+
+        DB::transaction(function () use ($ordered): void {
+            foreach ($ordered as $position => $item) {
+                $item->update(['sort_order' => $position + 1]);
+            }
+        });
     }
 }

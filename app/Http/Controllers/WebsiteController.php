@@ -43,7 +43,7 @@ class WebsiteController extends Controller
 
         $validated = $request->validate([
             'mode' => ['nullable', 'in:ai,deterministic'],
-            'theme' => ['nullable', 'in:modern,warm,minimal'],
+            'theme' => ['nullable', 'in:modern,warm,minimal,emerald'],
         ]);
 
         $useAi = ($validated['mode'] ?? 'ai') === 'ai';
@@ -164,5 +164,41 @@ class WebsiteController extends Controller
         $isPreview = true;
 
         return view('websites.public', compact('business', 'website', 'sections', 'isPreview'));
+    }
+
+    public function updateTheme(Request $request, Business $business, Website $website): RedirectResponse
+    {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id, 404);
+
+        $validated = $request->validate([
+            'theme' => ['required', 'in:modern,warm,minimal,emerald'],
+        ]);
+
+        $website->update(['theme' => $validated['theme']]);
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', 'Website theme updated.');
+    }
+
+    public function moveSection(
+        Request $request,
+        Business $business,
+        Website $website,
+        WebsiteSection $section
+    ): RedirectResponse {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id && $section->website_id === $website->id, 404);
+
+        $validated = $request->validate([
+            'direction' => ['required', 'in:up,down'],
+        ]);
+
+        $this->generationService->moveSection($section, $validated['direction']);
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', 'Updated section order.');
     }
 }

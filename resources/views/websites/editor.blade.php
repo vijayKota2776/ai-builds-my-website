@@ -65,8 +65,9 @@
                 <input type="hidden" name="mode" value="ai">
                 <select name="theme" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">
                     <option value="modern" @selected(($website->theme ?? 'modern') === 'modern')>Theme: Modern Indigo</option>
-                    <option value="warm" @selected(($website->theme ?? '') === 'warm')>Theme: Warm Amber</option>
-                    <option value="minimal" @selected(($website->theme ?? '') === 'minimal')>Theme: Minimal Slate</option>
+                    <option value="warm" @selected(($website->theme ?? '') === 'warm')>Theme: Warm Bistro</option>
+                    <option value="minimal" @selected(($website->theme ?? '') === 'minimal')>Theme: Minimal Studio</option>
+                    <option value="emerald" @selected(($website->theme ?? '') === 'emerald')>Theme: Botanical Emerald</option>
                 </select>
                 <button type="submit" @disabled($hasConflicts)
                         class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 cursor-pointer">
@@ -85,6 +86,25 @@
             </form>
         </div>
     </div>
+
+    @if ($website)
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">Want to change only the visual palette without altering your section copy?</span>
+            <form method="POST" action="{{ route('businesses.websites.theme.update', [$business, $website]) }}" class="flex items-center gap-2">
+                @csrf
+                @method('PATCH')
+                <select name="theme" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">
+                    <option value="modern" @selected($website->theme === 'modern')>Modern Indigo</option>
+                    <option value="warm" @selected($website->theme === 'warm')>Warm Bistro</option>
+                    <option value="minimal" @selected($website->theme === 'minimal')>Minimal Studio</option>
+                    <option value="emerald" @selected($website->theme === 'emerald')>Botanical Emerald</option>
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Apply Theme
+                </button>
+            </form>
+        </div>
+    @endif
 </div>
 
 @if ($website && $website->sections->isNotEmpty())
@@ -106,6 +126,26 @@
                     </div>
 
                     <div class="flex items-center gap-2">
+                        @if (!$loop->first)
+                            <form method="POST" action="{{ route('businesses.websites.sections.move', [$business, $website, $section]) }}">
+                                @csrf
+                                <input type="hidden" name="direction" value="up">
+                                <button type="submit" title="Move section up"
+                                        class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+                                    &uarr;
+                                </button>
+                            </form>
+                        @endif
+                        @if (!$loop->last)
+                            <form method="POST" action="{{ route('businesses.websites.sections.move', [$business, $website, $section]) }}">
+                                @csrf
+                                <input type="hidden" name="direction" value="down">
+                                <button type="submit" title="Move section down"
+                                        class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer">
+                                    &darr;
+                                </button>
+                            </form>
+                        @endif
                         <form method="POST" action="{{ route('businesses.websites.sections.regenerate', [$business, $website, $section]) }}">
                             @csrf
                             <input type="hidden" name="mode" value="{{ $geminiConfigured ? 'ai' : 'deterministic' }}">

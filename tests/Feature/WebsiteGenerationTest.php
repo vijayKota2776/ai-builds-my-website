@@ -185,4 +185,64 @@ class WebsiteGenerationTest extends TestCase
         $this->assertEquals('Our Bakery Story', $aboutSection->heading);
         $this->assertEquals('Hand-crafted custom copy approved by owner.', $aboutSection->content['description']);
     }
+
+    public function test_owner_can_switch_theme_and_reorder_sections(): void
+    {
+        $user = User::factory()->create();
+        $business = Business::create([
+            'user_id' => $user->id,
+            'name' => 'Botanical Spa',
+            'slug' => 'botanical-spa',
+            'city' => 'Bengaluru',
+        ]);
+
+        foreach ([
+            ['business_name', 'Business Name', 'Botanical Spa'],
+            ['description', 'Description', 'Holistic wellness therapies.'],
+            ['services', 'Services', 'Deep Tissue Massage - Rs 2500'],
+            ['address', 'Address', 'Indiranagar, Bengaluru'],
+        ] as [$key, $label, $value]) {
+            BusinessFact::create([
+                'business_id' => $business->id,
+                'fact_key' => $key,
+                'fact_label' => $label,
+                'fact_value' => $value,
+                'extraction_status' => BusinessFact::EXTRACTION_MANUAL,
+                'verification_status' => BusinessFact::VERIFICATION_CONFIRMED,
+                'conflict_status' => BusinessFact::CONFLICT_NONE,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->post(route('businesses.websites.generate', $business), ['mode' => 'deterministic']);
+
+        $website = Website::where('business_id', $business->id)->firstOrFail();
+
+        $this->actingAs($user)
+            ->patch(route('businesses.websites.theme.update', [$business, $website]), [
+                'theme' => 'emerald',
+            ])
+            ->assertRedirect(route('businesses.websites.show', $business));
+
+        $this->assertEquals('emerald', $website->fresh()->theme);
+
+        $firstSection = $website->sections()->orderBy('sort_order')->firstOrFail();
+        $secondSection = $website->sections()->orderBy('sort_order')->skip(1)->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('businesses.websites.sections.move', [$business, $website, $secondSection]), [
+                'direction' => 'up',
+            ])
+            ->assertRedirect(route('businesses.websites.show', $business));
+
+        $this->assertEquals(1, $secondSection->fresh()->sort_order);
+        $this->assertEquals(2, $firstSection->fresh()->sort_order);
+
+        $this->actingAs($user)
+            ->get(route('businesses.websites.preview', [$business, $website]))
+            ->assertOk()
+            ->assertSee('Deep Tissue Massage')
+            ->assertSee('Rs 2500')
+            ->assertSee('Open in Google Maps');
+    }
 }

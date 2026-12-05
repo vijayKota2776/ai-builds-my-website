@@ -125,20 +125,21 @@ PROMPT;
             : 'Generate appropriate sections from: hero, about, services, menu, gallery, contact, location. Omit any section whose verified facts are missing (except hero and contact if basic business name exists).';
 
         $prompt = <<<PROMPT
-You are a structured website content generator for a small business.
+You are an expert copywriter and structured website content generator for a small business.
 Business Name: {$business->name}
 
 STRICT ACCURACY RULES:
 1. Use ONLY the Verified Facts and Gallery Images provided below.
-2. NEVER invent phone numbers, addresses, opening hours, prices, menu items, reviews, or claims not present in Verified Facts.
-3. Do NOT output raw HTML. Output structured JSON fields only.
-4. {$scopeInstruction}
+2. NEVER invent phone numbers, addresses, opening hours, prices, menu items, testimonials, awards, years in business, or claims not explicitly supported by Verified Facts.
+3. Within those verified facts, write polished, warm, professional customer-facing copy (clear headlines, engaging hero subtitle, and well-written about paragraphs—not robotic fragments).
+4. Do NOT output raw HTML. Output structured JSON fields only.
+5. {$scopeInstruction}
 
 Supported section schemas:
-- hero: { "type": "hero", "heading": "...", "content": { "tagline": "...", "description": "...", "cta_label": "Contact Us" } }
-- about: { "type": "about", "heading": "About Us", "content": { "description": "..." } }
-- services: { "type": "services", "heading": "Our Services", "content": { "items": ["..."] } }
-- menu: { "type": "menu", "heading": "Menu & Pricing", "content": { "summary": "...", "items": ["..."] } }
+- hero: { "type": "hero", "heading": "...", "content": { "tagline": "...", "description": "...", "cta_label": "Contact Us", "highlights": ["Verified city or hours pill"] } }
+- about: { "type": "about", "heading": "About Us", "content": { "description": "Polished multi-sentence narrative using only verified facts." } }
+- services: { "type": "services", "heading": "Our Services", "content": { "summary": "Brief intro grounded in facts", "items": ["Service Name - Optional verified detail"] } }
+- menu: { "type": "menu", "heading": "Menu & Pricing", "content": { "summary": "Brief intro grounded in facts", "items": ["Item Name - Verified Price"] } }
 - gallery: { "type": "gallery", "heading": "Gallery", "content": { "images": [{"id": 1, "url": "...", "caption": "..."}] } }
 - contact: { "type": "contact", "heading": "Contact Us", "content": { "phone": "...", "email": "...", "opening_hours": "...", "social_links": ["..."] } }
 - location: { "type": "location", "heading": "Location", "content": { "address": "...", "city": "...", "country": "..." } }
