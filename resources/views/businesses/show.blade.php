@@ -34,6 +34,13 @@
            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
             3. Website Editor
         </a>
+        <a href="{{ route('businesses.inquiries.index', $business) }}"
+           class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 inline-flex items-center gap-2">
+            <span>Inquiries</span>
+            @if ($stats['new_inquiries_count'] > 0)
+                <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white">{{ $stats['new_inquiries_count'] }}</span>
+            @endif
+        </a>
         <a href="{{ route('businesses.edit', $business) }}"
            class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">
             Edit Profile

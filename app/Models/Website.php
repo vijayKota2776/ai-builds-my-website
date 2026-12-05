@@ -50,4 +50,9 @@ class Website extends Model
     {
         return $this->belongsTo(WebsiteVersion::class, 'published_version_id');
     }
+
+    public function inquiries(): HasMany
+    {
+        return $this->hasMany(WebsiteInquiry::class);
+    }
 }

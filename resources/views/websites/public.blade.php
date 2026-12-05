@@ -382,6 +382,62 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        <div class="mt-10 rounded-3xl border border-slate-200 bg-slate-50/80 p-6 sm:p-8">
+                            <h3 class="text-lg font-bold text-slate-900">Send Us a Message</h3>
+                            <p class="mt-1 text-xs text-slate-600">Have a question or booking request? Leave your details and we will get back to you.</p>
+
+                            @if (session('inquiry_sent'))
+                                <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                                    {{ session('inquiry_sent') }}
+                                </div>
+                            @endif
+
+                            @if ($errors->any())
+                                <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+                                    <ul class="list-disc list-inside space-y-0.5">
+                                        @foreach ($errors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            @if (!empty($isPreview))
+                                <p class="mt-4 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                    Visitor inquiry submission is enabled automatically once this website is published.
+                                </p>
+                            @else
+                                <form method="POST" action="{{ route('sites.inquire', $website->slug) }}" class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    @csrf
+                                    <div>
+                                        <label for="visitor_name" class="block text-xs font-semibold text-slate-700">Your Name *</label>
+                                        <input id="visitor_name" name="visitor_name" type="text" value="{{ old('visitor_name') }}" required
+                                               class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                                    </div>
+                                    <div>
+                                        <label for="visitor_email" class="block text-xs font-semibold text-slate-700">Email</label>
+                                        <input id="visitor_email" name="visitor_email" type="email" value="{{ old('visitor_email') }}"
+                                               class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                                    </div>
+                                    <div>
+                                        <label for="visitor_phone" class="block text-xs font-semibold text-slate-700">Phone</label>
+                                        <input id="visitor_phone" name="visitor_phone" type="text" value="{{ old('visitor_phone') }}"
+                                               class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label for="visitor_message" class="block text-xs font-semibold text-slate-700">Message *</label>
+                                        <textarea id="visitor_message" name="message" rows="3" required placeholder="How can we help you?"
+                                                  class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">{{ old('message') }}</textarea>
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold {{ $palette['headerCta'] }} shadow-xs cursor-pointer">
+                                            Send Inquiry
+                                        </button>
+                                    </div>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 </section>
             @elseif ($type === 'location')

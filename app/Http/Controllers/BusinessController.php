@@ -64,6 +64,7 @@ class BusinessController extends Controller
             'confirmed_facts_count' => $business->facts->where('verification_status', 'confirmed')->count(),
             'conflicts_count' => $business->facts->where('conflict_status', 'conflict')->count(),
             'websites_count' => $business->websites->count(),
+            'new_inquiries_count' => $business->inquiries()->where('status', 'new')->count(),
         ];
 
         return view('businesses.show', compact('business', 'stats'));

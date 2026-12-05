@@ -40,4 +40,9 @@ class Business extends Model
     {
         return $this->hasMany(Website::class);
     }
+
+    public function inquiries(): HasMany
+    {
+        return $this->hasMany(WebsiteInquiry::class);
+    }
 }

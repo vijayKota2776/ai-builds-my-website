@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\FactController;
+use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\PublishController;
 use App\Http\Controllers\SourceController;
 use App\Http\Controllers\WebsiteController;
@@ -13,6 +14,9 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/sites/{slug}', [PublishController::class, 'showPublic'])->name('sites.public');
+Route::post('/sites/{slug}/inquire', [InquiryController::class, 'storePublic'])
+    ->middleware('throttle:10,1')
+    ->name('sites.inquire');
 Route::get('/media/sources/{source}', [SourceController::class, 'media'])->name('media.source');
 
 Route::middleware('guest')->group(function () {
@@ -56,5 +60,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/{website}/publish', [PublishController::class, 'publish'])->name('publish');
         Route::post('/{website}/unpublish', [PublishController::class, 'unpublish'])->name('unpublish');
         Route::post('/{website}/versions/{version}/restore', [PublishController::class, 'restore'])->name('versions.restore');
+    });
+
+    Route::prefix('/businesses/{business}/inquiries')->name('businesses.inquiries.')->group(function () {
+        Route::get('/', [InquiryController::class, 'index'])->name('index');
+        Route::patch('/{inquiry}', [InquiryController::class, 'updateStatus'])->name('update');
+        Route::delete('/{inquiry}', [InquiryController::class, 'destroy'])->name('destroy');
     });
 });
