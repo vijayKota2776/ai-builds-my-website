@@ -173,7 +173,7 @@ PROMPT;
             throw new GeminiException('Gemini API key is not configured. Set GEMINI_API_KEY in .env or manage facts manually.');
         }
 
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $endpoint = "{$baseUrl}/models/{$model}:generateContent";
 
@@ -202,7 +202,9 @@ PROMPT;
 
         if (! $response->successful()) {
             $status = $response->status();
-            throw new GeminiException("Gemini AI request failed with HTTP {$status}. Please try again or enter details manually.");
+            $apiMessage = (string) data_get($response->json(), 'error.message', '');
+            $detail = $apiMessage !== '' ? " ({$apiMessage})" : '';
+            throw new GeminiException("Gemini AI request failed with HTTP {$status}{$detail}. Please try again or enter details manually.");
         }
 
         $rawText = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
