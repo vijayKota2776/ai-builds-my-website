@@ -22,6 +22,12 @@
                class="px-4 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
                 Preview Website
             </a>
+            @if ($website->status === 'published')
+                <a href="{{ route('sites.public', $website->slug) }}" target="_blank"
+                   class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
+                    View Live Site
+                </a>
+            @endif
         @endif
     </div>
 </div>
@@ -241,6 +247,92 @@
 @else
     <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-sm text-slate-600">
         No website draft generated yet. Click <strong>Generate with Gemini AI</strong> or <strong>Build from Verified Facts</strong> above.
+    </div>
+@endif
+
+@if ($website)
+    <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-semibold text-slate-900">Publish Website</h2>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold
+                    {{ $website->status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700' }}">
+                    {{ ucfirst($website->status) }}
+                </span>
+            </div>
+            <p class="mt-1 text-xs text-slate-600">
+                Publishing validates your verified facts and saves a snapshot version. Draft edits remain private until published.
+            </p>
+
+            @if ($website->status === 'published')
+                <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                    <span class="truncate">Live URL: <a href="{{ route('sites.public', $website->slug) }}" target="_blank" class="font-semibold underline">{{ url('/sites/' . $website->slug) }}</a></span>
+                    <form method="POST" action="{{ route('businesses.websites.unpublish', [$business, $website]) }}">
+                        @csrf
+                        <button type="submit" class="px-2.5 py-1 rounded border border-emerald-300 bg-white text-emerald-800 font-semibold hover:bg-emerald-100 cursor-pointer">
+                            Unpublish
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('businesses.websites.publish', [$business, $website]) }}" class="mt-4 space-y-3">
+                @csrf
+                <div>
+                    <label for="publish_slug" class="block text-xs font-medium text-slate-700">Public URL Slug</label>
+                    <div class="mt-1 flex rounded-lg border border-slate-300 overflow-hidden text-sm">
+                        <span class="bg-slate-50 px-3 py-2 text-slate-500 border-r border-slate-300 text-xs flex items-center">/sites/</span>
+                        <input id="publish_slug" name="slug" type="text" value="{{ old('slug', $website->slug) }}"
+                               class="flex-1 px-3 py-2 text-sm focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label for="publish_notes" class="block text-xs font-medium text-slate-700">Version Notes (optional)</label>
+                    <input id="publish_notes" name="notes" type="text" placeholder="e.g. Updated summer menu and hours"
+                           class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button type="submit" @disabled($hasConflicts)
+                        class="w-full py-2.5 px-4 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                    {{ $website->status === 'published' ? 'Publish New Version' : 'Publish Website' }}
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <h2 class="text-lg font-semibold text-slate-900">Version History ({{ $website->versions->count() }})</h2>
+            <p class="mt-1 text-xs text-slate-600">Restore any previous snapshot to your draft editor.</p>
+
+            @if ($website->versions->isEmpty())
+                <p class="mt-4 text-sm text-slate-500">No published versions yet.</p>
+            @else
+                <div class="mt-4 divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    @foreach ($website->versions as $version)
+                        <div class="py-3 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold text-slate-900">v{{ $version->version_number }}</span>
+                                    @if ($website->published_version_id === $version->id && $website->status === 'published')
+                                        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Live</span>
+                                    @endif
+                                </div>
+                                <div class="text-xs text-slate-500">
+                                    {{ $version->published_at?->diffForHumans() ?? $version->created_at->diffForHumans() }}
+                                    @if ($version->notes)
+                                        &middot; {{ $version->notes }}
+                                    @endif
+                                </div>
+                            </div>
+                            <form method="POST" action="{{ route('businesses.websites.versions.restore', [$business, $website, $version]) }}">
+                                @csrf
+                                <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                    Restore Draft
+                                </button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </div>
 @endif
 @endsection

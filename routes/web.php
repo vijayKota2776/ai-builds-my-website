@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\FactController;
+use App\Http\Controllers\PublishController;
 use App\Http\Controllers\SourceController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,7 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
+Route::get('/sites/{slug}', [PublishController::class, 'showPublic'])->name('sites.public');
 Route::get('/media/sources/{source}', [SourceController::class, 'media'])->name('media.source');
 
 Route::middleware('guest')->group(function () {
@@ -49,5 +51,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/{website}/preview', [WebsiteController::class, 'preview'])->name('preview');
         Route::patch('/{website}/sections/{section}', [WebsiteController::class, 'updateSection'])->name('sections.update');
         Route::post('/{website}/sections/{section}/regenerate', [WebsiteController::class, 'regenerateSection'])->name('sections.regenerate');
+        Route::post('/{website}/publish', [PublishController::class, 'publish'])->name('publish');
+        Route::post('/{website}/unpublish', [PublishController::class, 'unpublish'])->name('unpublish');
+        Route::post('/{website}/versions/{version}/restore', [PublishController::class, 'restore'])->name('versions.restore');
     });
 });

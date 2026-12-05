@@ -68,7 +68,16 @@
     <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
         <div class="text-xs font-medium text-slate-500">Websites</div>
         <div class="mt-1 text-2xl font-bold text-indigo-600">{{ $stats['websites_count'] }}</div>
-        <div class="mt-1 text-xs text-slate-500">Generated sites</div>
+        @php $publishedSite = $business->websites->firstWhere('status', 'published'); @endphp
+        @if ($publishedSite)
+            <div class="mt-1 text-xs">
+                <a href="{{ route('sites.public', $publishedSite->slug) }}" target="_blank" class="text-emerald-700 font-semibold hover:underline">
+                    Live: /sites/{{ $publishedSite->slug }}
+                </a>
+            </div>
+        @else
+            <div class="mt-1 text-xs text-slate-500">Draft only</div>
+        @endif
     </div>
 </div>
 
