@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Business;
 use App\Models\Website;
 use App\Models\WebsiteVersion;
+use App\Services\WebsiteAnalyticsService;
 use App\Services\WebsitePublishingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,10 @@ use InvalidArgumentException;
 
 class PublishController extends Controller
 {
-    public function __construct(private readonly WebsitePublishingService $publishingService)
-    {
+    public function __construct(
+        private readonly WebsitePublishingService $publishingService,
+        private readonly WebsiteAnalyticsService $analyticsService,
+    ) {
     }
 
     public function publish(Request $request, Business $business, Website $website): RedirectResponse
@@ -76,13 +79,15 @@ class PublishController extends Controller
             ->with('status', "Restored draft sections from version v{$version->version_number}. Review and publish when ready.");
     }
 
-    public function showPublic(string $slug): View
+    public function showPublic(Request $request, string $slug): View
     {
         $website = Website::query()
             ->where('slug', $slug)
             ->where('status', Website::STATUS_PUBLISHED)
             ->with(['business', 'publishedVersion'])
             ->firstOrFail();
+
+        $this->analyticsService->recordVisit($website, $request->userAgent());
 
         $snapshot = $website->publishedVersion?->snapshot ?? [];
         $sections = collect($snapshot['sections'] ?? []);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Business;
 use App\Services\BusinessService;
+use App\Services\WebsiteAnalyticsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -11,8 +12,10 @@ use Illuminate\View\View;
 
 class BusinessController extends Controller
 {
-    public function __construct(private readonly BusinessService $businessService)
-    {
+    public function __construct(
+        private readonly BusinessService $businessService,
+        private readonly WebsiteAnalyticsService $analyticsService,
+    ) {
     }
 
     public function index(Request $request): View
@@ -67,7 +70,9 @@ class BusinessController extends Controller
             'new_inquiries_count' => $business->inquiries()->where('status', 'new')->count(),
         ];
 
-        return view('businesses.show', compact('business', 'stats'));
+        $analytics = $this->analyticsService->getBusinessSummary($business);
+
+        return view('businesses.show', compact('business', 'stats', 'analytics'));
     }
 
     public function edit(Business $business): View

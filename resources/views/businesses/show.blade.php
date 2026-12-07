@@ -88,6 +88,51 @@
     </div>
 </div>
 
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Visitor Analytics (Last 7 Days)</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Tracks public page views on your live site (excluding bots and private previews).</p>
+        </div>
+        <div class="flex items-center gap-6 text-sm">
+            <div>
+                <div class="text-xs text-slate-500">Total Views</div>
+                <div class="text-xl font-bold text-slate-900">{{ number_format($analytics['total_views']) }}</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500">7-Day Views</div>
+                <div class="text-xl font-bold text-indigo-600">{{ number_format($analytics['last_7_days_views']) }}</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500">Inquiries</div>
+                <div class="text-xl font-bold text-emerald-700">{{ number_format($analytics['total_inquiries']) }}</div>
+            </div>
+            <div>
+                <div class="text-xs text-slate-500">Conversion</div>
+                <div class="text-xl font-bold text-slate-900">{{ $analytics['conversion_rate'] }}%</div>
+            </div>
+        </div>
+    </div>
+
+    @php
+        $maxViews = max(1, collect($analytics['daily'])->max('views'));
+    @endphp
+    <div class="grid grid-cols-7 gap-3 items-end h-28 pt-2">
+        @foreach ($analytics['daily'] as $day)
+            @php
+                $heightPct = (int) round(($day['views'] / $maxViews) * 100);
+                $barHeight = $day['views'] > 0 ? max(12, $heightPct) : 4;
+            @endphp
+            <div class="flex flex-col items-center justify-end h-full gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-600">{{ $day['views'] }}</span>
+                <div class="w-full max-w-[40px] rounded-t-md {{ $day['views'] > 0 ? 'bg-indigo-600' : 'bg-slate-200' }}"
+                     style="height: {{ $barHeight }}%"></div>
+                <span class="text-[11px] text-slate-400">{{ $day['label'] }}</span>
+            </div>
+        @endforeach
+    </div>
+</div>
+
 <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
     <h2 class="text-lg font-semibold text-slate-900">Confirmed Profile Facts</h2>
     <p class="mt-1 text-sm text-slate-600">Facts confirmed from your business profile and sources.</p>

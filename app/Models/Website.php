@@ -55,4 +55,9 @@ class Website extends Model
     {
         return $this->hasMany(WebsiteInquiry::class);
     }
+
+    public function visits(): HasMany
+    {
+        return $this->hasMany(WebsiteVisit::class);
+    }
 }
