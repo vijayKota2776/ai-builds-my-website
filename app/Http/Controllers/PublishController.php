@@ -100,7 +100,12 @@ class PublishController extends Controller
         if (! empty($snapshot['title'])) {
             $website->title = $snapshot['title'];
         }
+        if (! empty($snapshot['language'])) {
+            $website->language = $snapshot['language'];
+        }
 
-        return view('websites.public', compact('business', 'website', 'sections', 'isPreview'));
+        $ui = \App\Services\WebsiteGenerationService::localizedLabels($website->language ?? 'en');
+
+        return view('websites.public', compact('business', 'website', 'sections', 'isPreview', 'ui'));
     }
 }

@@ -115,7 +115,8 @@ PROMPT;
         Business $business,
         array $verifiedFacts,
         array $galleryImages,
-        ?string $onlySectionType = null
+        ?string $onlySectionType = null,
+        string $languageName = 'English'
     ): array {
         $factsJson = json_encode($verifiedFacts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $imagesJson = json_encode($galleryImages, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -124,14 +125,19 @@ PROMPT;
             ? "Generate ONLY a single section of type \"{$onlySectionType}\"."
             : 'Generate appropriate sections from: hero, about, services, menu, gallery, contact, location. Omit any section whose verified facts are missing (except hero and contact if basic business name exists).';
 
+        $languageInstruction = $languageName !== 'English'
+            ? "Write all customer-facing headings, taglines, descriptions, CTA labels, and service/menu labels in {$languageName}, while keeping phone numbers, emails, URLs, prices, and street addresses strictly accurate and unchanged."
+            : 'Write all customer-facing copy in natural, clear English.';
+
         $prompt = <<<PROMPT
 You are an expert copywriter and structured website content generator for a small business.
 Business Name: {$business->name}
+Target Language: {$languageName}
 
 STRICT ACCURACY RULES:
 1. Use ONLY the Verified Facts and Gallery Images provided below.
 2. NEVER invent phone numbers, addresses, opening hours, prices, menu items, testimonials, awards, years in business, or claims not explicitly supported by Verified Facts.
-3. Within those verified facts, write polished, warm, professional customer-facing copy (clear headlines, engaging hero subtitle, and well-written about paragraphs—not robotic fragments).
+3. {$languageInstruction}
 4. Do NOT output raw HTML. Output structured JSON fields only.
 5. {$scopeInstruction}
 
@@ -160,6 +166,41 @@ PROMPT;
         $sections = $decoded['sections'] ?? [];
 
         return is_array($sections) ? $sections : [];
+    }
+
+    /**
+     * Translate existing structured website sections into a target language without altering facts.
+     *
+     * @param  array<int, array<string, mixed>>  $sections
+     * @return array<int, array<string, mixed>>
+     */
+    public function translateWebsiteSections(Business $business, array $sections, string $languageName): array
+    {
+        $sectionsJson = json_encode($sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        $prompt = <<<PROMPT
+You are a precise website translator for a small business ({$business->name}).
+Target Language: {$languageName}
+
+RULES:
+1. Translate headings, taglines, descriptions, CTA labels, summaries, and item descriptions into {$languageName}.
+2. Keep every "type" field unchanged (hero, about, services, menu, gallery, contact, location).
+3. NEVER alter or invent phone numbers, email addresses, URLs, image URLs, image IDs, prices, or numerical facts.
+4. Keep the exact JSON structure and strip any HTML.
+
+Return valid JSON only with this shape:
+{
+  "sections": [ ... ]
+}
+
+Sections to translate:
+{$sectionsJson}
+PROMPT;
+
+        $decoded = $this->generateJson($prompt);
+        $translated = $decoded['sections'] ?? [];
+
+        return is_array($translated) ? $translated : [];
     }
 
     /**

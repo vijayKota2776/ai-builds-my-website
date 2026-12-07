@@ -29,13 +29,15 @@ class WebsiteController extends Controller
         $hasConflicts = $this->generationService->hasUnresolvedConflicts($business);
         $verifiedFactsCount = count($this->generationService->getVerifiedFacts($business));
         $geminiConfigured = filled(config('services.gemini.api_key'));
+        $languages = WebsiteGenerationService::SUPPORTED_LANGUAGES;
 
         return view('websites.editor', compact(
             'business',
             'website',
             'hasConflicts',
             'verifiedFactsCount',
-            'geminiConfigured'
+            'geminiConfigured',
+            'languages'
         ));
     }
 
@@ -46,13 +48,15 @@ class WebsiteController extends Controller
         $validated = $request->validate([
             'mode' => ['nullable', 'in:ai,deterministic'],
             'theme' => ['nullable', 'in:modern,warm,minimal,emerald'],
+            'language' => ['nullable', Rule::in(array_keys(WebsiteGenerationService::SUPPORTED_LANGUAGES))],
         ]);
 
         $useAi = ($validated['mode'] ?? 'ai') === 'ai';
         $theme = $validated['theme'] ?? 'modern';
+        $language = $validated['language'] ?? 'en';
 
         try {
-            $this->generationService->generateWebsite($business, $useAi, $theme);
+            $this->generationService->generateWebsite($business, $useAi, $theme, $language);
         } catch (GeminiException|InvalidArgumentException $e) {
             return redirect()
                 ->route('businesses.websites.show', $business)
@@ -164,8 +168,33 @@ class WebsiteController extends Controller
         $website->load('sections');
         $sections = $website->sections->where('is_visible', true)->values();
         $isPreview = true;
+        $ui = WebsiteGenerationService::localizedLabels($website->language ?? 'en');
 
-        return view('websites.public', compact('business', 'website', 'sections', 'isPreview'));
+        return view('websites.public', compact('business', 'website', 'sections', 'isPreview', 'ui'));
+    }
+
+    public function translate(Request $request, Business $business, Website $website): RedirectResponse
+    {
+        Gate::authorize('update', $business);
+        abort_unless($website->business_id === $business->id, 404);
+
+        $validated = $request->validate([
+            'language' => ['required', Rule::in(array_keys(WebsiteGenerationService::SUPPORTED_LANGUAGES))],
+        ]);
+
+        try {
+            $this->generationService->translateWebsite($website, $validated['language']);
+        } catch (GeminiException|InvalidArgumentException $e) {
+            return redirect()
+                ->route('businesses.websites.show', $business)
+                ->with('error', $e->getMessage());
+        }
+
+        $languageName = WebsiteGenerationService::SUPPORTED_LANGUAGES[$validated['language']];
+
+        return redirect()
+            ->route('businesses.websites.show', $business)
+            ->with('status', "Translated website sections into {$languageName}.");
     }
 
     public function updateTheme(Request $request, Business $business, Website $website): RedirectResponse
@@ -243,8 +272,9 @@ class WebsiteController extends Controller
         $isPreview = false;
         $isExport = true;
         $inlineCss = $this->loadCompiledCss();
+        $ui = WebsiteGenerationService::localizedLabels($website->language ?? 'en');
 
-        $html = view('websites.public', compact('business', 'website', 'sections', 'isPreview', 'isExport', 'inlineCss'))->render();
+        $html = view('websites.public', compact('business', 'website', 'sections', 'isPreview', 'isExport', 'inlineCss', 'ui'))->render();
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',

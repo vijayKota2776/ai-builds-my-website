@@ -24,6 +24,184 @@ class WebsiteGenerationService
         'location',
     ];
 
+    public const SUPPORTED_LANGUAGES = [
+        'en' => 'English',
+        'hi' => 'Hindi',
+        'mr' => 'Marathi',
+        'es' => 'Spanish',
+        'fr' => 'French',
+        'de' => 'German',
+        'ar' => 'Arabic',
+    ];
+
+    /**
+     * Localized static UI chrome labels for rendered websites.
+     *
+     * @return array<string, string>
+     */
+    public static function localizedLabels(string $language): array
+    {
+        $translations = [
+            'hi' => [
+                'get_in_touch' => 'संपर्क करें',
+                'hours' => 'समय',
+                'call_us' => 'कॉल करें',
+                'location' => 'स्थान',
+                'our_story' => 'हमारी कहानी',
+                'what_we_offer' => 'हमारी सेवाएँ',
+                'offerings_pricing' => 'मेनू और मूल्य',
+                'photos' => 'फ़ोटो गैलरी',
+                'reach_out' => 'संपर्क सूत्र',
+                'phone' => 'फ़ोन',
+                'email' => 'ईमेल',
+                'opening_hours' => 'खुलने का समय',
+                'tap_to_call' => 'कॉल करने के लिए टैप करें',
+                'send_message' => 'संदेश भेजें',
+                'visit_us' => 'हमसे मिलें',
+                'open_maps' => 'Google Maps में खोलें',
+                'send_us_message' => 'हमें संदेश भेजें',
+                'send_inquiry' => 'पूछताछ भेजें',
+                'your_name' => 'आपका नाम',
+                'message' => 'संदेश',
+            ],
+            'mr' => [
+                'get_in_touch' => 'संपर्क साधा',
+                'hours' => 'वेळ',
+                'call_us' => 'कॉल करा',
+                'location' => 'ठिकाण',
+                'our_story' => 'आमची ओळख',
+                'what_we_offer' => 'आमच्या सेवा',
+                'offerings_pricing' => 'मेनू आणि दर',
+                'photos' => 'गॅलरी',
+                'reach_out' => 'संपर्क',
+                'phone' => 'फोन',
+                'email' => 'ईमेल',
+                'opening_hours' => 'वेळापत्रक',
+                'tap_to_call' => 'कॉल करण्यासाठी टॅप करा',
+                'send_message' => 'संदेश पाठवा',
+                'visit_us' => 'भेट द्या',
+                'open_maps' => 'Google Maps वर पहा',
+                'send_us_message' => 'आम्हाला संदेश पाठवा',
+                'send_inquiry' => 'चौकशी पाठवा',
+                'your_name' => 'तुमचे नाव',
+                'message' => 'संदेश',
+            ],
+            'es' => [
+                'get_in_touch' => 'Contáctanos',
+                'hours' => 'Horario',
+                'call_us' => 'Llámanos',
+                'location' => 'Ubicación',
+                'our_story' => 'Nuestra Historia',
+                'what_we_offer' => 'Lo Que Ofrecemos',
+                'offerings_pricing' => 'Menú y Precios',
+                'photos' => 'Galería',
+                'reach_out' => 'Contacto',
+                'phone' => 'Teléfono',
+                'email' => 'Correo',
+                'opening_hours' => 'Horario de Atención',
+                'tap_to_call' => 'Toca para llamar',
+                'send_message' => 'Enviar un mensaje',
+                'visit_us' => 'Visítanos',
+                'open_maps' => 'Abrir en Google Maps',
+                'send_us_message' => 'Envíanos un Mensaje',
+                'send_inquiry' => 'Enviar Consulta',
+                'your_name' => 'Tu Nombre',
+                'message' => 'Mensaje',
+            ],
+            'fr' => [
+                'get_in_touch' => 'Nous Contacter',
+                'hours' => 'Horaires',
+                'call_us' => 'Appelez-nous',
+                'location' => 'Adresse',
+                'our_story' => 'Notre Histoire',
+                'what_we_offer' => 'Nos Services',
+                'offerings_pricing' => 'Menu et Tarifs',
+                'photos' => 'Galerie',
+                'reach_out' => 'Contact',
+                'phone' => 'Téléphone',
+                'email' => 'E-mail',
+                'opening_hours' => 'Heures d’ouverture',
+                'tap_to_call' => 'Appuyer pour appeler',
+                'send_message' => 'Envoyer un message',
+                'visit_us' => 'Nous Rendre Visite',
+                'open_maps' => 'Ouvrir dans Google Maps',
+                'send_us_message' => 'Envoyez-nous un Message',
+                'send_inquiry' => 'Envoyer la Demande',
+                'your_name' => 'Votre Nom',
+                'message' => 'Message',
+            ],
+            'de' => [
+                'get_in_touch' => 'Kontakt',
+                'hours' => 'Öffnungszeiten',
+                'call_us' => 'Anrufen',
+                'location' => 'Standort',
+                'our_story' => 'Über Uns',
+                'what_we_offer' => 'Unsere Leistungen',
+                'offerings_pricing' => 'Menü & Preise',
+                'photos' => 'Galerie',
+                'reach_out' => 'Kontaktieren Sie uns',
+                'phone' => 'Telefon',
+                'email' => 'E-Mail',
+                'opening_hours' => 'Öffnungszeiten',
+                'tap_to_call' => 'Zum Anrufen tippen',
+                'send_message' => 'Nachricht senden',
+                'visit_us' => 'Besuchen Sie uns',
+                'open_maps' => 'In Google Maps öffnen',
+                'send_us_message' => 'Nachricht Senden',
+                'send_inquiry' => 'Anfrage Senden',
+                'your_name' => 'Ihr Name',
+                'message' => 'Nachricht',
+            ],
+            'ar' => [
+                'get_in_touch' => 'تواصل معنا',
+                'hours' => 'ساعات العمل',
+                'call_us' => 'اتصل بنا',
+                'location' => 'الموقع',
+                'our_story' => 'قصتنا',
+                'what_we_offer' => 'خدماتنا',
+                'offerings_pricing' => 'القائمة والأسعار',
+                'photos' => 'معرض الصور',
+                'reach_out' => 'تواصل معنا',
+                'phone' => 'الهاتف',
+                'email' => 'البريد الإلكتروني',
+                'opening_hours' => 'ساعات العمل',
+                'tap_to_call' => 'انقر للاتصال',
+                'send_message' => 'إرسال رسالة',
+                'visit_us' => 'زورونا',
+                'open_maps' => 'افتح في خرائط جوجل',
+                'send_us_message' => 'أرسل لنا رسالة',
+                'send_inquiry' => 'إرسال استفسار',
+                'your_name' => 'الاسم',
+                'message' => 'الرسالة',
+            ],
+        ];
+
+        $defaults = [
+            'get_in_touch' => 'Get in Touch',
+            'hours' => 'Hours',
+            'call_us' => 'Call Us',
+            'location' => 'Location',
+            'our_story' => 'Our Story',
+            'what_we_offer' => 'What We Offer',
+            'offerings_pricing' => 'Offerings & Pricing',
+            'photos' => 'Photos',
+            'reach_out' => 'Reach Out',
+            'phone' => 'Phone',
+            'email' => 'Email',
+            'opening_hours' => 'Opening Hours',
+            'tap_to_call' => 'Tap to call',
+            'send_message' => 'Send a message',
+            'visit_us' => 'Visit Us',
+            'open_maps' => 'Open in Google Maps',
+            'send_us_message' => 'Send Us a Message',
+            'send_inquiry' => 'Send Inquiry',
+            'your_name' => 'Your Name',
+            'message' => 'Message',
+        ];
+
+        return array_merge($defaults, $translations[$language] ?? []);
+    }
+
     public function __construct(private readonly GeminiService $geminiService)
     {
     }
@@ -78,8 +256,12 @@ class WebsiteGenerationService
             ->exists();
     }
 
-    public function generateWebsite(Business $business, bool $useAi = true, string $theme = 'modern'): Website
-    {
+    public function generateWebsite(
+        Business $business,
+        bool $useAi = true,
+        string $theme = 'modern',
+        string $language = 'en'
+    ): Website {
         if ($this->hasUnresolvedConflicts($business)) {
             throw new InvalidArgumentException('Please resolve conflicting business facts before generating the website.');
         }
@@ -89,10 +271,12 @@ class WebsiteGenerationService
             throw new InvalidArgumentException('Please confirm at least one business fact before generating a website.');
         }
 
+        $language = array_key_exists($language, self::SUPPORTED_LANGUAGES) ? $language : 'en';
+        $languageName = self::SUPPORTED_LANGUAGES[$language];
         $galleryImages = $this->getGalleryImages($business);
 
         $rawSections = $useAi
-            ? $this->geminiService->generateWebsiteSections($business, $verifiedFacts, $galleryImages)
+            ? $this->geminiService->generateWebsiteSections($business, $verifiedFacts, $galleryImages, null, $languageName)
             : $this->buildDeterministicSections($business, $verifiedFacts, $galleryImages);
 
         $validatedSections = $this->validateAndSanitizeSections($rawSections, $galleryImages);
@@ -103,7 +287,7 @@ class WebsiteGenerationService
             );
         }
 
-        return DB::transaction(function () use ($business, $theme, $validatedSections): Website {
+        return DB::transaction(function () use ($business, $theme, $language, $validatedSections): Website {
             $website = $business->websites()->latest()->first();
 
             if (! $website) {
@@ -113,9 +297,14 @@ class WebsiteGenerationService
                     'slug' => $this->generateUniqueWebsiteSlug($business->name),
                     'status' => Website::STATUS_DRAFT,
                     'theme' => $theme,
+                    'language' => $language,
                 ]);
             } else {
-                $website->update(['title' => $business->name, 'theme' => $theme]);
+                $website->update([
+                    'title' => $business->name,
+                    'theme' => $theme,
+                    'language' => $language,
+                ]);
             }
 
             // Preserve any sections already explicitly approved by the owner
@@ -163,8 +352,10 @@ class WebsiteGenerationService
         $verifiedFacts = $this->getVerifiedFacts($business);
         $galleryImages = $this->getGalleryImages($business);
 
+        $languageName = self::SUPPORTED_LANGUAGES[$website->language ?? 'en'] ?? 'English';
+
         $rawSections = $useAi
-            ? $this->geminiService->generateWebsiteSections($business, $verifiedFacts, $galleryImages, $section->type)
+            ? $this->geminiService->generateWebsiteSections($business, $verifiedFacts, $galleryImages, $section->type, $languageName)
             : $this->buildDeterministicSections($business, $verifiedFacts, $galleryImages);
 
         $validated = $this->validateAndSanitizeSections($rawSections, $galleryImages);
@@ -514,5 +705,48 @@ class WebsiteGenerationService
         foreach ($remaining as $index => $item) {
             $item->update(['sort_order' => $index + 1]);
         }
+    }
+
+    public function translateWebsite(Website $website, string $language): Website
+    {
+        if (! array_key_exists($language, self::SUPPORTED_LANGUAGES)) {
+            throw new InvalidArgumentException("Unsupported language: {$language}");
+        }
+
+        $business = $website->business;
+        $galleryImages = $this->getGalleryImages($business);
+        $existingSections = $website->sections()->orderBy('sort_order')->get();
+
+        $payload = $existingSections->map(fn (WebsiteSection $section) => [
+            'type' => $section->type,
+            'heading' => $section->heading,
+            'content' => $section->content,
+        ])->values()->all();
+
+        $translatedRaw = $this->geminiService->translateWebsiteSections(
+            $business,
+            $payload,
+            self::SUPPORTED_LANGUAGES[$language]
+        );
+
+        $validated = $this->validateAndSanitizeSections($translatedRaw, $galleryImages);
+
+        return DB::transaction(function () use ($website, $language, $existingSections, $validated): Website {
+            $website->update(['language' => $language]);
+
+            $byType = collect($validated)->keyBy('type');
+            foreach ($existingSections as $section) {
+                if ($byType->has($section->type)) {
+                    $translated = $byType->get($section->type);
+                    $section->update([
+                        'heading' => $translated['heading'],
+                        'content' => $translated['content'],
+                        'last_generated_at' => now(),
+                    ]);
+                }
+            }
+
+            return $website->fresh(['sections']);
+        });
     }
 }

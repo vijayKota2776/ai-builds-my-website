@@ -64,7 +64,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-            <form method="POST" action="{{ route('businesses.websites.generate', $business) }}" class="flex items-center gap-2">
+            <form method="POST" action="{{ route('businesses.websites.generate', $business) }}" class="flex flex-wrap items-center gap-2">
                 @csrf
                 <input type="hidden" name="mode" value="ai">
                 <select name="theme" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">
@@ -72,6 +72,11 @@
                     <option value="warm" @selected(($website->theme ?? '') === 'warm')>Theme: Warm Bistro</option>
                     <option value="minimal" @selected(($website->theme ?? '') === 'minimal')>Theme: Minimal Studio</option>
                     <option value="emerald" @selected(($website->theme ?? '') === 'emerald')>Theme: Botanical Emerald</option>
+                </select>
+                <select name="language" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium">
+                    @foreach ($languages as $code => $langName)
+                        <option value="{{ $code }}" @selected(($website->language ?? 'en') === $code)>Language: {{ $langName }}</option>
+                    @endforeach
                 </select>
                 <button type="submit" @disabled($hasConflicts)
                         class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 cursor-pointer">
@@ -109,19 +114,34 @@
                 </button>
             </form>
 
-            <form method="POST" action="{{ route('businesses.websites.theme.update', [$business, $website]) }}" class="flex items-center gap-2">
-                @csrf
-                @method('PATCH')
-                <select name="theme" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">
-                    <option value="modern" @selected($website->theme === 'modern')>Modern Indigo</option>
-                    <option value="warm" @selected($website->theme === 'warm')>Warm Bistro</option>
-                    <option value="minimal" @selected($website->theme === 'minimal')>Minimal Studio</option>
-                    <option value="emerald" @selected($website->theme === 'emerald')>Botanical Emerald</option>
-                </select>
-                <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                    Apply Theme
-                </button>
-            </form>
+            <div class="flex flex-wrap items-center gap-3">
+                <form method="POST" action="{{ route('businesses.websites.translate', [$business, $website]) }}" class="flex items-center gap-2">
+                    @csrf
+                    <select name="language" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">
+                        @foreach ($languages as $code => $langName)
+                            <option value="{{ $code }}" @selected(($website->language ?? 'en') === $code)>{{ $langName }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" @disabled($hasConflicts)
+                            class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 cursor-pointer">
+                        Translate with AI
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ route('businesses.websites.theme.update', [$business, $website]) }}" class="flex items-center gap-2">
+                    @csrf
+                    @method('PATCH')
+                    <select name="theme" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium">
+                        <option value="modern" @selected($website->theme === 'modern')>Modern Indigo</option>
+                        <option value="warm" @selected($website->theme === 'warm')>Warm Bistro</option>
+                        <option value="minimal" @selected($website->theme === 'minimal')>Minimal Studio</option>
+                        <option value="emerald" @selected($website->theme === 'emerald')>Botanical Emerald</option>
+                    </select>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        Apply Theme
+                    </button>
+                </form>
+            </div>
         </div>
     @endif
 </div>

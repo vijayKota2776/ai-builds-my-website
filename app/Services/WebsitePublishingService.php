@@ -47,6 +47,7 @@ class WebsitePublishingService
                 'title' => $website->title,
                 'slug' => $slug,
                 'theme' => $website->theme,
+                'language' => $website->language ?? 'en',
                 'sections' => $visibleSections->map(fn (WebsiteSection $section) => [
                     'type' => $section->type,
                     'heading' => $section->heading,
@@ -94,7 +95,10 @@ class WebsitePublishingService
 
         return DB::transaction(function () use ($website, $version, $sections): Website {
             if (! empty($version->snapshot['theme'])) {
-                $website->update(['theme' => $version->snapshot['theme']]);
+                $website->update([
+                    'theme' => $version->snapshot['theme'],
+                    'language' => $version->snapshot['language'] ?? ($website->language ?? 'en'),
+                ]);
             }
 
             $website->sections()->delete();

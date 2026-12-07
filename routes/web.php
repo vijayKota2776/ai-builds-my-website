@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{website}/sections/{section}/move', [WebsiteController::class, 'moveSection'])->name('sections.move');
         Route::delete('/{website}/sections/{section}', [WebsiteController::class, 'destroySection'])->name('sections.destroy');
         Route::patch('/{website}/theme', [WebsiteController::class, 'updateTheme'])->name('theme.update');
+        Route::post('/{website}/translate', [WebsiteController::class, 'translate'])->name('translate');
         Route::post('/{website}/publish', [PublishController::class, 'publish'])->name('publish');
         Route::post('/{website}/unpublish', [PublishController::class, 'unpublish'])->name('unpublish');
         Route::post('/{website}/versions/{version}/restore', [PublishController::class, 'restore'])->name('versions.restore');

@@ -1,5 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+@php
+    $siteLang = $website->language ?? 'en';
+    $siteDir = $siteLang === 'ar' ? 'rtl' : 'ltr';
+    $ui = $ui ?? \App\Services\WebsiteGenerationService::localizedLabels($siteLang);
+@endphp
+<html lang="{{ $siteLang }}" dir="{{ $siteDir }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -115,7 +120,7 @@
                 @endforeach
                 @if ($contactSection)
                     <a href="#section-contact" class="px-4 py-2 rounded-lg text-xs font-semibold {{ $palette['headerCta'] }} transition-colors shadow-xs">
-                        Get in Touch
+                        {{ $ui['get_in_touch'] }}
                     </a>
                 @endif
             </nav>
@@ -191,13 +196,13 @@
                                 <div class="mt-10 pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                                     @if ($quickHours)
                                         <div>
-                                            <div class="uppercase tracking-wider text-white/60 font-semibold">Hours</div>
+                                            <div class="uppercase tracking-wider text-white/60 font-semibold">{{ $ui['hours'] }}</div>
                                             <div class="mt-1 text-sm font-medium text-white">{{ $quickHours }}</div>
                                         </div>
                                     @endif
                                     @if ($quickPhone)
                                         <div>
-                                            <div class="uppercase tracking-wider text-white/60 font-semibold">Call Us</div>
+                                            <div class="uppercase tracking-wider text-white/60 font-semibold">{{ $ui['call_us'] }}</div>
                                             <a href="tel:{{ preg_replace('/[^\d+]/', '', $quickPhone) }}" class="mt-1 inline-block text-sm font-medium text-white hover:underline">
                                                 {{ $quickPhone }}
                                             </a>
@@ -205,7 +210,7 @@
                                     @endif
                                     @if ($quickLocation)
                                         <div>
-                                            <div class="uppercase tracking-wider text-white/60 font-semibold">Location</div>
+                                            <div class="uppercase tracking-wider text-white/60 font-semibold">{{ $ui['location'] }}</div>
                                             <div class="mt-1 text-sm font-medium text-white">{{ $quickLocation }}</div>
                                         </div>
                                     @endif
@@ -265,7 +270,7 @@
                 <section id="section-about" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-slate-100">
                     <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         <div class="lg:col-span-4">
-                            <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">Our Story</span>
+                            <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">{{ $ui['our_story'] }}</span>
                             <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ $heading }}</h2>
                             <div class="mt-4 h-1 w-12 rounded-full {{ $palette['accentBg'] }}"></div>
                         </div>
@@ -281,7 +286,7 @@
                     <div class="max-w-6xl mx-auto">
                         <div class="max-w-2xl">
                             <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">
-                                {{ $type === 'menu' ? 'Offerings & Pricing' : 'What We Offer' }}
+                                {{ $type === 'menu' ? $ui['offerings_pricing'] : $ui['what_we_offer'] }}
                             </span>
                             <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ $heading }}</h2>
                             @if (!empty($content['summary']))
@@ -319,7 +324,7 @@
                     <div class="max-w-6xl mx-auto">
                         <div class="flex items-end justify-between gap-4">
                             <div>
-                                <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">Photos</span>
+                                <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">{{ $ui['photos'] }}</span>
                                 <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ $heading }}</h2>
                             </div>
                         </div>
@@ -342,33 +347,33 @@
             @elseif ($type === 'contact')
                 <section id="section-contact" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-slate-100">
                     <div class="max-w-6xl mx-auto">
-                        <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">Reach Out</span>
+                        <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">{{ $ui['reach_out'] }}</span>
                         <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ $heading }}</h2>
 
                         <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                             @if (!empty($content['phone']))
                                 <a href="tel:{{ preg_replace('/[^\d+]/', '', $content['phone']) }}"
                                    class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-md transition-all block">
-                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">Phone</div>
+                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">{{ $ui['phone'] }}</div>
                                     <div class="mt-2 text-lg font-bold text-slate-900">{{ $content['phone'] }}</div>
-                                    <div class="mt-1 text-xs text-slate-500">Tap to call</div>
+                                    <div class="mt-1 text-xs text-slate-500">{{ $ui['tap_to_call'] }}</div>
                                 </a>
                             @endif
 
                             @if (!empty($content['email']))
                                 <a href="mailto:{{ $content['email'] }}"
                                    class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-md transition-all block">
-                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">Email</div>
+                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">{{ $ui['email'] }}</div>
                                     <div class="mt-2 text-lg font-bold text-slate-900 break-all">{{ $content['email'] }}</div>
-                                    <div class="mt-1 text-xs text-slate-500">Send a message</div>
+                                    <div class="mt-1 text-xs text-slate-500">{{ $ui['send_message'] }}</div>
                                 </a>
                             @endif
 
                             @if (!empty($content['opening_hours']))
                                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">Opening Hours</div>
+                                    <div class="text-xs font-bold uppercase tracking-wider {{ $palette['accentText'] }}">{{ $ui['opening_hours'] }}</div>
                                     <div class="mt-2 text-lg font-bold text-slate-900">{{ $content['opening_hours'] }}</div>
-                                    <div class="mt-1 text-xs text-slate-500">Confirmed business hours</div>
+                                    <div class="mt-1 text-xs text-slate-500">{{ $ui['hours'] }}</div>
                                 </div>
                             @endif
                         </div>
@@ -388,7 +393,7 @@
                         @endif
 
                         <div class="mt-10 rounded-3xl border border-slate-200 bg-slate-50/80 p-6 sm:p-8">
-                            <h3 class="text-lg font-bold text-slate-900">Send Us a Message</h3>
+                            <h3 class="text-lg font-bold text-slate-900">{{ $ui['send_us_message'] }}</h3>
                             <p class="mt-1 text-xs text-slate-600">Have a question or booking request? Leave your details and we will get back to you.</p>
 
                             @if (session('inquiry_sent'))
@@ -428,28 +433,28 @@
                                 <form method="POST" action="{{ route('sites.inquire', $website->slug) }}" class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     @csrf
                                     <div>
-                                        <label for="visitor_name" class="block text-xs font-semibold text-slate-700">Your Name *</label>
+                                        <label for="visitor_name" class="block text-xs font-semibold text-slate-700">{{ $ui['your_name'] }} *</label>
                                         <input id="visitor_name" name="visitor_name" type="text" value="{{ old('visitor_name') }}" required
                                                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
                                     </div>
                                     <div>
-                                        <label for="visitor_email" class="block text-xs font-semibold text-slate-700">Email</label>
+                                        <label for="visitor_email" class="block text-xs font-semibold text-slate-700">{{ $ui['email'] }}</label>
                                         <input id="visitor_email" name="visitor_email" type="email" value="{{ old('visitor_email') }}"
                                                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
                                     </div>
                                     <div>
-                                        <label for="visitor_phone" class="block text-xs font-semibold text-slate-700">Phone</label>
+                                        <label for="visitor_phone" class="block text-xs font-semibold text-slate-700">{{ $ui['phone'] }}</label>
                                         <input id="visitor_phone" name="visitor_phone" type="text" value="{{ old('visitor_phone') }}"
                                                class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
                                     </div>
                                     <div class="sm:col-span-3">
-                                        <label for="visitor_message" class="block text-xs font-semibold text-slate-700">Message *</label>
-                                        <textarea id="visitor_message" name="message" rows="3" required placeholder="How can we help you?"
+                                        <label for="visitor_message" class="block text-xs font-semibold text-slate-700">{{ $ui['message'] }} *</label>
+                                        <textarea id="visitor_message" name="message" rows="3" required placeholder="..."
                                                   class="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">{{ old('message') }}</textarea>
                                     </div>
                                     <div class="sm:col-span-3">
                                         <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold {{ $palette['headerCta'] }} shadow-xs cursor-pointer">
-                                            Send Inquiry
+                                            {{ $ui['send_inquiry'] }}
                                         </button>
                                     </div>
                                 </form>
@@ -470,14 +475,14 @@
                         <div class="max-w-6xl mx-auto">
                             <div class="rounded-3xl bg-white border border-slate-200 p-8 sm:p-10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
                                 <div>
-                                    <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">Visit Us</span>
+                                    <span class="text-xs font-bold uppercase tracking-widest {{ $palette['accentText'] }}">{{ $ui['visit_us'] }}</span>
                                     <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">{{ $heading }}</h2>
                                     <p class="mt-3 text-base text-slate-700">{{ $fullAddress }}</p>
                                 </div>
                                 <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($website->title . ', ' . $fullAddress) }}"
                                    target="_blank" rel="noopener noreferrer"
                                    class="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl text-sm font-semibold {{ $palette['headerCta'] }} shadow-xs">
-                                    Open in Google Maps &rarr;
+                                    {{ $ui['open_maps'] }} &rarr;
                                 </a>
                             </div>
                         </div>

@@ -20,6 +20,7 @@ class Website extends Model
         'slug',
         'status',
         'theme',
+        'language',
         'published_version_id',
         'published_at',
     ];
