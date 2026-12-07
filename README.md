@@ -2,11 +2,9 @@
 
 **Turn your business information into a ready-to-publish website using AI.**
 
-AI Builds My Website is an AI-powered website generation platform built with Laravel and MySQL. It helps small business owners create professional websites using the information they already have, including business details, social media links, Google Business listings, PDFs, price lists, and photographs.
+AI Builds My Website is an AI-powered website generation platform built with Laravel, MySQL, Blade, Tailwind CSS, Alpine.js, and the Google Gemini API. It helps small business owners turn the materials they already have—business details, website/social/Google Business links, PDFs, price lists, and photographs—into a verified, editable, multi-language website with analytics, lead capture, and one-click publishing.
 
-The application collects information from different sources, extracts verified business facts, and uses AI to generate a responsive website that users can edit, regenerate, and publish.
-
-> **Core Principle:** Never invent business information. Every generated fact should be supported by a source or confirmed by the business owner.
+> **Core Principle:** Never invent business information. Every generated fact must be supported by an extracted source or explicitly confirmed by the business owner.
 
 ---
 
@@ -14,160 +12,66 @@ The application collects information from different sources, extracts verified b
 
 - [Project Overview](#project-overview)
 - [Key Features](#key-features)
-- [How It Works](#how-it-works)
 - [Application Workflow](#application-workflow)
 - [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
+- [Implemented Architecture](#implemented-architecture)
 - [Database Design](#database-design)
 - [Fact Verification and Conflict Handling](#fact-verification-and-conflict-handling)
-- [Website Generation](#website-generation)
-- [Website Editing and Publishing](#website-editing-and-publishing)
+- [Website Generation, Themes, Multi-Language & Export](#website-generation-themes-multi-language--export)
+- [Publishing, Analytics & Visitor Inquiries](#publishing-analytics--visitor-inquiries)
 - [Installation and Setup](#installation-and-setup)
-- [Environment Configuration](#environment-configuration)
-- [Running the Application](#running-the-application)
+- [Demo Account & Sample Data](#demo-account--sample-data)
+- [Testing & CI](#testing--ci)
 - [Security Considerations](#security-considerations)
-- [Limitations](#limitations)
-- [Future Improvements](#future-improvements)
+- [Limitations & Future Improvements](#limitations--future-improvements)
 - [Author](#author)
+- [Project Objective](#project-objective)
 
 ---
 
 ## Project Overview
 
-Small business owners often have all the information needed to establish an online presence but lack the technical knowledge, time, or resources to build a website.
+Small business owners often have all the information needed to establish an online presence—menus, brochures, price sheets, social profiles, and photos—but lack the time or technical skills to build a website.
 
-This application simplifies that process.
+Instead of asking owners to write web copy from scratch or letting an LLM hallucinate missing details, **AI Builds My Website** extracts verifiable facts from each source, tracks provenance, asks the owner to resolve any cross-source conflicts or missing details, and generates structured website sections rendered through responsive templates.
 
-Instead of manually creating website pages, users can provide their existing business information in different formats. The application processes these inputs, identifies reliable facts, and generates a website using AI.
-
-### Example
+### Example Flow
 
 A restaurant owner provides:
+- Business name and city (`Spice Garden Kitchen`, `Pune`)
+- Menu brochure PDF and old website URL
+- Social media link (honestly flagged if login-gated/restricted)
+- Restaurant and dish photographs (with optional Gemini Vision OCR for menu boards/flyers)
 
-- Business name and city.
-- Instagram and Facebook links.
-- Google Business listing.
-- Restaurant menu in PDF format.
-- Food and restaurant photographs.
-
-The application processes the available information and generates a restaurant website containing relevant sections such as:
-
-- Home
-- About Us
-- Menu
-- Gallery
-- Contact
-- Location and business information
-
-The owner can review the generated content, make changes, regenerate individual sections, and publish the website.
+The platform detects conflicting phone numbers between the PDF and website, flags missing opening hours for confirmation, and—once verified—generates an editable multi-section website (`Hero`, `About Us`, `Menu & Pricing`, `Gallery`, `Contact Us`, `Location`) that can be previewed, translated, exported as standalone HTML, or published to `/sites/{slug}`.
 
 ---
 
 ## Key Features
 
-### 1. Multiple Business Information Inputs
+### 1. Multi-Source Ingestion & Extraction
+- **External Links:** Public websites, social media profiles, and Google Business URLs (`WebsiteExtractor`, `SocialMediaExtractor`) with strict SSRF protection (`UrlSafetyGuard`).
+- **Documents & Price Lists:** PDF text extraction (`smalot/pdfparser`) plus `.txt` and `.csv` price list parsing (`PdfExtractor`).
+- **Gemini Vision OCR:** Automatic OCR fallback for scanned PDFs with no selectable text, plus optional **Scan Text (OCR)** on uploaded photos (e.g., menu boards or flyers) using Gemini multimodal input.
+- **Honest Restriction Reporting:** When a platform blocks automated scraping (HTTP 401/403/429 or login walls) or a scanned PDF cannot be read without an API key, the app reports the limitation transparently rather than guessing.
 
-Users can provide information through multiple sources:
+### 2. AI Fact Extraction & Conflict Resolution
+- **Grounded Extraction (`GeminiService`):** Extracts structured business facts (`phone`, `email`, `address`, `opening_hours`, `services`, `menu_items`, `pricing`, etc.) linked to their source record.
+- **Conflict Detection (`FactVerificationService`):** Compares canonical single-value attributes across sources (e.g., PDF phone vs. website phone) and requires owner selection instead of silently overwriting.
+- **Missing Essential Prompts:** Highlights missing core details (`phone`, `address`, `opening_hours`, `description`) so owners supply real values directly.
 
-- Business name and location.
-- Social media URLs.
-- Google Business listing URL.
-- PDF documents.
-- Price lists and business catalogues.
-- Business photographs and other supported files.
+### 3. Structured Website Generator & Section Editor
+- **Zero-HTML Generation:** AI generates validated JSON section payloads (`hero`, `about`, `services`, `menu`, `gallery`, `contact`, `location`) rather than raw unrestricted HTML.
+- **Dual Generation Modes:** Generate polished copy with **Gemini AI** or use the deterministic **Build from Verified Facts** generator (works even without an API key).
+- **Granular Editing:** Edit headings/items/details, toggle visibility, lock approved sections, add or delete sections, reorder with `↑` / `↓`, and regenerate a single section without overwriting others.
+- **4 Visual Themes:** Switch instantly between `Modern Indigo`, `Warm Bistro`, `Minimal Studio`, and `Botanical Emerald`.
+- **Multi-Language & RTL Support:** Generate or translate websites into `English`, `Hindi`, `Marathi`, `Spanish`, `French`, `German`, or `Arabic` (with automatic `dir="rtl"` layout and localized UI labels) while preserving phone numbers, prices, emails, and addresses.
+- **Standalone Static HTML Export:** Download a self-contained `{slug}.html` file with compiled CSS inlined.
 
-### 2. Document and Link Processing
-
-The application extracts information from supported documents and accessible web pages.
-
-Supported inputs include:
-
-- PDF text extraction.
-- Website content extraction.
-- Social media links where publicly accessible.
-- Uploaded business documents.
-- Image uploads for website galleries.
-
-**Note:** Some platforms restrict automated access. When content cannot be retrieved, the application should inform the user instead of pretending that the information was successfully extracted.
-
-### 3. AI-Powered Website Generation
-
-AI processes verified business information and generates website content.
-
-Generated content can include:
-
-- Website headings.
-- Business descriptions.
-- Service descriptions.
-- Product information.
-- Contact sections.
-- Page layouts.
-- Calls to action.
-
-The AI must only use available and verified business information.
-
-### 4. Fact Verification
-
-The application maintains source information for extracted facts.
-
-Each fact can include:
-
-- Fact name.
-- Extracted value.
-- Source reference.
-- Extraction status.
-- Verification status.
-- Conflict status.
-
-If multiple sources provide conflicting information, the application asks the user to resolve the conflict.
-
-### 5. Website Editor
-
-Users can:
-
-- Edit generated website content.
-- Regenerate individual sections.
-- Preview website changes.
-- Review information before publishing.
-
-Regenerating one section should not unnecessarily overwrite other website sections.
-
-### 6. Website Publishing
-
-Users can publish their generated websites through a public URL.
-
-Example:
-
-`https://yourdomain.com/sites/example-business`
-
-Each published website should have a unique URL identifier.
-
-### 7. MySQL Persistence
-
-The application stores:
-
-- Business information.
-- Uploaded file references.
-- Source records.
-- Extracted business facts.
-- Website content.
-- Website versions.
-- Publishing information.
-
----
-
-## How It Works
-
-The application follows a structured processing pipeline.
-
-1. **Input Collection:** The user submits business details, links, and files.
-2. **Source Processing:** The application reads accessible URLs and extracts supported document content.
-3. **Fact Extraction:** AI identifies relevant business information.
-4. **Fact Verification:** Extracted facts are associated with their sources.
-5. **Conflict Detection:** Contradictory information is flagged for user confirmation.
-6. **Website Generation:** AI generates website content using approved facts.
-7. **Website Editing:** The user reviews and modifies generated sections.
-8. **Publishing:** The approved website becomes accessible through a public URL.
+### 4. Publishing, Versioning, Analytics & Inquiries
+- **Versioned Publishing (`WebsitePublishingService`):** Validates that conflicts are resolved and facts are confirmed, assigns a unique `/sites/{slug}` URL, and stores an immutable `WebsiteVersion` snapshot (so draft edits never leak live until republished). Owners can unpublish or restore any prior version.
+- **Visitor Contact Inquiries (`InquiryController`):** Published sites include a rate-limited inquiry form (`POST /sites/{slug}/inquire`) feeding into an owner leads inbox (`New` / `Read` / `Archived`).
+- **Visitor Analytics (`WebsiteAnalyticsService`):** Tracks daily views on published `/sites/{slug}` pages (filtering out bots and owner previews) and displays a 7-day bar chart with total views, inquiries, and conversion rate in the business workspace.
 
 ---
 
@@ -177,52 +81,32 @@ The application follows a structured processing pipeline.
                  BUSINESS OWNER
                        |
                        v
-              INFORMATION INPUT
-                       |
-          +------------+------------+
-          |            |            |
-          v            v            v
-       Website      Documents    Social Links
-          |            |            |
-          +------------+------------+
+        CREATE BUSINESS & ADD SOURCES
+     (Links, PDFs, Price Lists, Photos, Notes)
                        |
                        v
-                SOURCE PROCESSING
+     EXTRACTION & GEMINI VISION OCR + SSRF GUARD
                        |
                        v
-                 FACT EXTRACTION
-                       |
-                       v
-                FACT VERIFICATION
+      AI FACT EXTRACTION & CONFLICT DETECTION
                        |
               +--------+--------+
               |                 |
               v                 v
-         Facts Verified    Conflicts Found
+        Facts Verified    Conflicts / Missing
               |                 |
               |                 v
-              |           Ask User to Confirm
+              |       Owner Resolves & Confirms
               |                 |
               +--------+--------+
                        |
                        v
-                AI WEBSITE GENERATION
+      STRUCTURED GENERATION & SECTION EDITOR
+   (Themes, Multi-Language, Add/Reorder/Regenerate)
                        |
                        v
-                 WEBSITE EDITOR
-                       |
-             +---------+---------+
-             |                   |
-             v                   v
-          Edit Content      Regenerate Section
-             |                   |
-             +---------+---------+
-                       |
-                       v
-                  PUBLISH WEBSITE
-                       |
-                       v
-                 PUBLIC WEBSITE
+        PUBLISH SNAPSHOT -> /sites/{slug}
+    (Public Site, Visitor Inquiries, 7-Day Analytics)
 ```
 
 ---
@@ -231,85 +115,55 @@ The application follows a structured processing pipeline.
 
 | Technology | Purpose |
 |---|---|
-| PHP | Backend programming language |
-| Laravel | Backend framework |
-| MySQL | Relational database |
-| Blade | Server-side frontend templating |
-| Tailwind CSS | UI styling |
-| Alpine.js | Frontend interactions |
-| Gemini API | AI-powered content generation and extraction |
-| HTTP Client | External website requests |
-| PDF Parser | PDF text extraction |
-| Git & GitHub | Version control and project hosting |
+| PHP 8.3+ (tested on 8.4 & 8.5) | Backend programming language |
+| Laravel 13 | Full-stack web framework, routing, validation, policies |
+| MySQL 8.0+ / SQLite | Relational database (MySQL in production/CI; SQLite supported locally & in `:memory:` tests) |
+| Blade | Server-side templating & public website renderer |
+| Tailwind CSS v4 | Styling across workspace UI and 4 public themes |
+| Alpine.js | Interactive tabs, mobile navigation drawer, and gallery lightbox |
+| Google Gemini API (`gemini-3.5-flash-lite`) | Fact extraction, Vision OCR, website generation, and translation |
+| `smalot/pdfparser` | PDF text extraction |
+| PHPUnit & GitHub Actions | Automated feature/unit tests, Vite build verification, and MySQL CI |
 
 ---
 
-## System Architecture
-
-The application is designed with a modular architecture to separate source processing, AI operations, website generation, and publishing.
-
-```text
-                 FRONTEND
-                     |
-                     v
-              LARAVEL ROUTES
-                     |
-                     v
-               CONTROLLERS
-                     |
-          +----------+----------+
-          |          |          |
-          v          v          v
-       Business   Source      Website
-       Service    Service     Service
-          |          |          |
-          |          v          |
-          |      Extractors     |
-          |          |          |
-          |          v          |
-          |      AI Service     |
-          |          |          |
-          +----------+----------+
-                     |
-                     v
-                  MODELS
-                     |
-                     v
-                   MYSQL
-                     |
-                     v
-             WEBSITE RENDERER
-                     |
-                     v
-               PUBLIC WEBSITE
-```
-
-### Proposed Service Structure
+## Implemented Architecture
 
 ```text
 app/
-├── Http/
-│   ├── Controllers/
-│   │   ├── BusinessController.php
-│   │   ├── SourceController.php
-│   │   ├── WebsiteController.php
-│   │   └── PublishController.php
-│   │
+├── Http/Controllers/
+│   ├── AuthController.php
+│   ├── BusinessController.php
+│   ├── SourceController.php
+│   ├── FactController.php
+│   ├── WebsiteController.php
+│   ├── PublishController.php
+│   └── InquiryController.php
 ├── Models/
+│   ├── User.php
 │   ├── Business.php
 │   ├── Source.php
 │   ├── BusinessFact.php
 │   ├── Website.php
-│   └── WebsiteVersion.php
-│
+│   ├── WebsiteSection.php
+│   ├── WebsiteVersion.php
+│   ├── WebsiteInquiry.php
+│   └── WebsiteVisit.php
+├── Policies/
+│   └── BusinessPolicy.php
 └── Services/
     ├── AI/
+    │   ├── GeminiException.php
     │   └── GeminiService.php
     ├── Extraction/
     │   ├── PdfExtractor.php
-    │   ├── WebsiteExtractor.php
-    │   └── SocialMediaExtractor.php
+    │   ├── SocialMediaExtractor.php
+    │   ├── UrlSafetyGuard.php
+    │   └── WebsiteExtractor.php
+    ├── BusinessService.php
     ├── FactVerificationService.php
+    ├── SourceService.php
+    ├── WebsiteAnalyticsService.php
     ├── WebsiteGenerationService.php
     └── WebsitePublishingService.php
 ```
@@ -318,249 +172,88 @@ app/
 
 ## Database Design
 
-The application uses MySQL to maintain business information, extracted facts, sources, and generated websites.
-
-### Main Tables
+### Tables
 
 | Table | Purpose |
 |---|---|
-| users | User authentication and account details |
-| businesses | Business profiles and ownership |
-| sources | Uploaded files and external source references |
-| business_facts | Extracted and verified business facts |
-| websites | Generated website information |
-| website_sections | Individual editable website sections |
-| website_versions | Website revision history |
+| `users` | User accounts and authentication |
+| `businesses` | Business profiles owned by users |
+| `sources` | Uploaded files, URLs, extracted text, extraction status, and OCR metadata |
+| `business_facts` | Extracted, manual, and missing facts with source provenance and conflict status |
+| `websites` | Website configuration (`title`, `slug`, `status`, `theme`, `language`, `published_version_id`) |
+| `website_sections` | Structured editable sections (`type`, `heading`, `content` JSON, `sort_order`, `is_approved`, `is_visible`) |
+| `website_versions` | Immutable published snapshots for version history and rollback |
+| `website_inquiries` | Visitor messages submitted through published `/sites/{slug}` contact forms |
+| `website_visits` | Daily page-view counters per published website for 7-day analytics |
 
-### Database Relationships
+### Relationships
 
 ```text
-Users
-  |
-  | 1:N
-  v
-Businesses
-  |
-  +-------- Sources
-  |
-  +-------- Business Facts
-  |
-  +-------- Websites
-                 |
-                 +-------- Website Sections
-                 |
-                 +-------- Website Versions
+Users (1) ──< Businesses (N)
+                 ├──< Sources (N) ──< BusinessFacts (N)
+                 ├──< BusinessFacts (N)
+                 ├──< WebsiteInquiries (N)
+                 └──< Websites (N)
+                         ├──< WebsiteSections (N)
+                         ├──< WebsiteVersions (N)
+                         ├──< WebsiteInquiries (N)
+                         └──< WebsiteVisits (N)
 ```
-
-The database uses foreign keys and appropriate relationships to maintain data consistency.
 
 ---
 
 ## Fact Verification and Conflict Handling
 
-Accuracy is one of the most important aspects of this application.
+Accuracy is enforced across the pipeline:
 
-The AI must not generate unsupported business information.
-
-### Example: Conflicting Phone Numbers
-
-Suppose the application finds:
-
-| Source | Phone Number |
-|---|---|
-| Business PDF | +91 9876543210 |
-| Website | +91 9876501234 |
-
-The application should:
-
-1. Store both extracted values.
-2. Associate each value with its original source.
-3. Identify the conflict.
-4. Ask the user which number is correct.
-5. Use the confirmed number in the generated website.
-
-### Example: Missing Information
-
-If business opening hours are unavailable, the AI should not create imaginary opening hours.
-
-Instead, the application should request confirmation from the user.
-
-### Fact Verification Principles
-
-- Preserve source references.
-- Do not silently overwrite conflicting information.
-- Distinguish extracted facts from user-confirmed facts.
-- Do not treat AI-generated assumptions as verified facts.
-- Allow users to correct extracted information.
+1. **Source Provenance:** Every extracted `BusinessFact` references its `source_id`.
+2. **Conflict Detection:** Single-value fields (`business_name`, `phone`, `email`, `address`, `opening_hours`, `city`, `country`, `website_url`) are normalized and compared across active sources. If two sources disagree (e.g., `+91 9876543210` in a PDF vs. `+91 9876501234` on a website), both are marked `conflict` and AI website generation/publishing is blocked until the owner selects the correct value.
+3. **No Silent Overwrites or Guesses:** Competing values are preserved as `rejected` for auditability once resolved, and missing required facts create explicit `missing` prompts for the owner rather than allowing AI to invent data.
 
 ---
 
-## Website Generation
+## Website Generation, Themes, Multi-Language & Export
 
-The website generation engine uses verified business information to create relevant website content.
-
-Instead of generating an entire website as unrestricted HTML, the application uses structured content.
-
-Example:
-
-```json
-{
-  "business_name": "Example Restaurant",
-  "sections": [
-    {
-      "type": "hero",
-      "heading": "Welcome to Example Restaurant",
-      "description": "User-approved business description"
-    },
-    {
-      "type": "about",
-      "heading": "About Us",
-      "description": "Verified business information"
-    },
-    {
-      "type": "contact",
-      "heading": "Contact Us",
-      "phone": "+91 9876543210"
-    }
-  ]
-}
-```
-
-The generated content is validated and rendered using predefined website templates.
-
-This approach makes editing, regenerating, and publishing individual sections easier.
+- **Structured Section JSON:** Sections validate against supported schemas (`hero`, `about`, `services`, `menu`, `gallery`, `contact`, `location`), strip HTML tags, and render via Blade (`{{ }}` escaped).
+- **Gallery Integration & Lightbox:** Uploaded gallery photos automatically populate the split hero showcase and interactive Alpine.js lightbox gallery.
+- **Themes & Languages:** Switch themes (`modern`, `warm`, `minimal`, `emerald`) without losing edited text, or translate sections with Gemini into `hi`, `mr`, `es`, `fr`, `de`, `ar`, or `en`.
+- **Static HTML Export:** Download a standalone `{slug}.html` bundle via `GET /businesses/{business}/website/{website}/export`.
 
 ---
 
-## Website Editing and Publishing
+## Publishing, Analytics & Visitor Inquiries
 
-### Website Editing
-
-Users can edit individual website sections without regenerating the entire website.
-
-For example:
-
-- Regenerate the hero section.
-- Rewrite the About Us section.
-- Update service descriptions.
-- Change website headings.
-- Replace uploaded photographs.
-
-Existing approved sections should remain unchanged unless explicitly edited.
-
-### Website Publishing
-
-Each website receives a unique public URL.
-
-Example:
-
-```text
-/sites/example-restaurant
-```
-
-The publishing system should:
-
-- Validate the website before publishing.
-- Ensure required information is confirmed.
-- Generate a unique slug.
-- Make published content publicly accessible.
-- Preserve previous website versions.
+- **Public Route:** Published sites are served at `/sites/{slug}` from their active `WebsiteVersion` snapshot (`PublishController::showPublic`).
+- **Lead Capture:** Visitors can submit inquiries via `POST /sites/{slug}/inquire` (rate-limited at 10 requests/minute), which owners triage in `/businesses/{business}/inquiries`.
+- **Analytics:** Every non-bot request to a published `/sites/{slug}` increments daily views in `website_visits`, surfaced alongside inquiry conversion rate in the business workspace.
 
 ---
 
 ## Installation and Setup
 
 ### Prerequisites
+- PHP 8.3 or higher (with `pdo_mysql`, `pdo_sqlite`, `mbstring`, `xml`, `curl`, `zip`)
+- Composer
+- MySQL 8.0+ (or SQLite for quick local testing)
+- Node.js & npm
 
-Make sure the following are installed:
-
-- PHP 8.2 or compatible version required by the Laravel release.
-- Composer.
-- MySQL 8.0 or compatible version.
-- Node.js and npm.
-- Git.
-
-### 1. Clone the Repository
+### Setup Steps
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/ai-builds-my-website.git
-
+git clone https://github.com/vijayKota2776/ai-builds-my-website.git
 cd ai-builds-my-website
-```
 
-### 2. Install Dependencies
-
-```bash
 composer install
-
 npm install
-```
 
-### 3. Environment Configuration
-
-Copy the example environment file:
-
-```bash
 cp .env.example .env
-```
-
-Generate the Laravel application key:
-
-```bash
 php artisan key:generate
 ```
 
-### 4. Configure MySQL
-
-Create a database:
-
-```sql
-CREATE DATABASE ai_builds_my_website;
-```
-
-Update your `.env` file with your database credentials.
-
-### 5. Configure AI API
-
-Add your Gemini API key to the environment configuration.
-
-Never commit API keys or other secrets to GitHub.
-
-### 6. Run Database Migrations
-
-```bash
-php artisan migrate
-```
-
-### 7. Build Frontend Assets
-
-```bash
-npm run build
-```
-
-### 8. Start the Development Server
-
-```bash
-php artisan serve
-```
-
-Open:
-
-`http://127.0.0.1:8000`
-
----
-
-## Environment Configuration
-
-Create a `.env` file using `.env.example` as a reference.
-
-Example configuration:
+Configure `.env` for MySQL (or set `DB_CONNECTION=sqlite` for local SQLite) and add your Gemini API key:
 
 ```env
 APP_NAME="AI Builds My Website"
-APP_ENV=local
-APP_KEY=
-APP_DEBUG=true
 APP_URL=http://127.0.0.1:8000
 
 DB_CONNECTION=mysql
@@ -570,64 +263,77 @@ DB_DATABASE=ai_builds_my_website
 DB_USERNAME=root
 DB_PASSWORD=
 
-GEMINI_API_KEY=
-GEMINI_MODEL=
-
-FILESYSTEM_DISK=local
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-**Important:** Never upload your actual `.env` file or API credentials to GitHub.
+Run migrations, optional demo seeding, build frontend assets, and start the server:
+
+```bash
+php artisan migrate
+php artisan db:seed   # optional: loads demo owner & sample businesses
+npm run build
+php artisan serve
+```
+
+Open `http://127.0.0.1:8000`.
+
+---
+
+## Demo Account & Sample Data
+
+Running `php artisan db:seed` (`DatabaseSeeder`) idempotently seeds:
+
+- **Demo Owner Login:** `demo@example.com` / `password`
+- **Spice Garden Kitchen:** A Pune restaurant pre-loaded with conflicting phone numbers (PDF vs. website), a restricted social profile example, and missing opening hours ready for conflict resolution testing.
+- **Aroma Roasters Cafe:** A fully verified Bengaluru cafe already published at `/sites/aroma-roasters-cafe`.
+
+---
+
+## Testing & CI
+
+Run the full automated test suite (PHPUnit using SQLite `:memory:` and `Http::fake`):
+
+```bash
+php artisan test
+```
+
+The test suite includes 37 unit and feature tests covering:
+- Database schema and cascading relationships (`DatabaseSchemaTest`)
+- Authentication & business authorization policies (`AuthTest`, `BusinessTest`)
+- SSRF URL safety blocking, PDF/CSV/web/social extraction (`UrlSafetyGuardTest`, `PdfExtractorTest`, `SourceTest`)
+- Gemini Vision OCR for images and scanned PDFs (`VisionOcrTest`)
+- AI fact extraction, conflict resolution, and missing fact handling (`FactVerificationTest`)
+- Structured generation, XSS sanitization, section editing/reordering/add/delete, and static HTML export (`WebsiteGenerationTest`)
+- Multi-language AI translation and Arabic RTL rendering (`MultiLanguageWebsiteTest`)
+- Versioned publishing, rollback, slug uniqueness (`WebsitePublishingTest`)
+- Visitor inquiries (`WebsiteInquiryTest`), page-view analytics (`WebsiteAnalyticsTest`), and demo seeding (`SeederTest`)
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `composer install`, `npm ci && npm run build`, `php artisan test`, and MySQL 8.0 migration + seeder checks on every push to `main`.
 
 ---
 
 ## Security Considerations
 
-The application should implement the following safeguards:
-
-- Validate uploaded file types and sizes.
-- Store uploaded files securely.
-- Protect user-specific business information.
-- Validate external URLs before fetching content.
-- Prevent server-side request forgery (SSRF).
-- Sanitize generated content before rendering.
-- Escape user-provided HTML.
-- Restrict publishing and editing to authorized users.
-- Keep API keys in environment variables.
-- Handle failed AI requests and external source requests gracefully.
+- **SSRF Protection:** `UrlSafetyGuard` restricts external fetches to `http`/`https`, blocks loopback, private, and link-local IP ranges (including DNS resolution and redirect hop validation), and fails closed on unresolvable hosts.
+- **Authorization:** `BusinessPolicy` and route-bound ownership checks isolate every business, source, fact, website, version, and inquiry to its owning user.
+- **XSS & Upload Safety:** File extensions/MIME types/sizes are validated; documents are stored on the `local` private disk while only images are served publicly; generated content strips raw HTML and is escaped via Blade.
+- **Secrets Management:** `.env` is excluded via `.gitignore` and API keys are never logged or exposed to clients.
 
 ---
 
-## Limitations
+## Limitations & Future Improvements
 
-The application depends on the availability and accessibility of external sources.
+### Current Limitations
+- Social media and JavaScript-heavy sites that enforce login walls or anti-bot protections cannot be scraped automatically and require manual entry or document upload.
+- Image/PDF OCR requires a valid `GEMINI_API_KEY`.
+- Multi-language translation requires a configured `GEMINI_API_KEY` (static UI chrome translates locally, while section copy translates via Gemini).
 
-Some limitations include:
-
-- Social media platforms may restrict automated access.
-- Some websites may block automated requests.
-- Scanned PDFs may require OCR.
-- AI-generated content requires user review.
-- External information may be outdated or inconsistent.
-- Public website publishing requires suitable hosting and configuration.
-
-When information cannot be retrieved, the application should clearly communicate the limitation and request user input where necessary.
-
----
-
-## Future Improvements
-
-Potential improvements include:
-
-- Custom domain support.
-- Multiple website themes and templates.
-- Drag-and-drop website editing.
-- Image understanding and OCR.
-- SEO optimization.
-- Multi-language website generation.
-- Analytics and visitor tracking.
-- Custom branding and logo generation.
-- Automated website backups.
-- More external business data integrations.
+### Future Improvements
+- Custom domain mapping (CNAME/host routing per published website)
+- Drag-and-drop visual block ordering
+- AI logo and custom brand asset generation
+- Automated scheduled backups
 
 ---
 
